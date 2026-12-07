@@ -153,15 +153,28 @@
 
     btnFraseAleatoria.addEventListener('click', obtenerFraseAleatoria);
 
+    function leerBorradorFrase() {
+        return origenManual.checked
+            ? { origen: 'manual', texto: campoFrase.value }
+            : { origen: 'aleatoria', texto: fraseAleatoria };
+    }
+
+    function coincideConFraseGuardada(frase) {
+        return frase.origen === fraseGuardada.origen && frase.texto === fraseGuardada.texto;
+    }
+
     document.querySelector('#btnCancelarFrase').addEventListener('click', function () {
+        const hayBorrador = !coincideConFraseGuardada(leerBorradorFrase()) || solicitudActiva !== null;
         restaurarEditor();
-        mostrarEstadoAjuste(estadoFrase, 'Cambios descartados.');
+        if (hayBorrador) {
+            mostrarEstadoAjuste(estadoFrase, 'Cambios descartados.', 'text-body-secondary', true);
+        }
     });
 
     formFrase.addEventListener('submit', function (event) {
         event.preventDefault();
-        const origen = origenManual.checked ? 'manual' : 'aleatoria';
-        const texto = origenManual.checked ? campoFrase.value.trim() : fraseAleatoria;
+        const frase = leerBorradorFrase();
+        const texto = frase.texto.trim();
         if (origenManual.checked && (!texto || texto.length > campoFrase.maxLength)) {
             mostrarEstadoAjuste(estadoFrase);
             mostrarErrorManual(!texto ? 'Escribe una frase para guardar.' : `Usa hasta ${campoFrase.maxLength} caracteres.`);
@@ -172,7 +185,12 @@
             return;
         }
 
-        const frase = { origen: origen, texto: texto };
+        frase.texto = texto;
+        if (coincideConFraseGuardada(frase)) {
+            mostrarEstadoAjuste(estadoFrase, 'No hay cambios para guardar.', 'text-body-secondary', true);
+            return;
+        }
+
         try {
             localStorage.setItem(CLAVE_FRASE, JSON.stringify(frase));
         } catch (error) {

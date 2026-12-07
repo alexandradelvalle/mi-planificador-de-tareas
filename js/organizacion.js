@@ -4,6 +4,8 @@
     const CLAVE_ORGANIZACION = 'planificador-organizacion';
     const fila = document.querySelector('#seccionesPlanificador');
     const contenidoVistas = document.querySelector('#vistas-contenido');
+    const pestanaPlanificador = document.querySelector('#tab-planificador');
+    const vistaPlanificador = document.querySelector('#vistaPlanificador');
     const interruptorModo = document.querySelector('#modoOrganizacion');
     const interruptoresFrase = document.querySelectorAll('[data-visibilidad-frase]');
     const btnRestablecer = document.querySelector('#btnRestablecerOrden');
@@ -83,8 +85,9 @@
         btnRestablecer.disabled = orden.join(',') === ordenInicial.join(',');
 
         const texto = mensaje || (hayCambios ? 'Orden sin guardar.' : '');
-        mostrarEstadoAjuste(estadoAjustes, texto, color);
-        mostrarEstadoAjuste(estadoBarra, texto, color);
+        const temporal = mensaje !== '' && color !== 'text-danger';
+        mostrarEstadoAjuste(estadoAjustes, texto, color, temporal);
+        mostrarEstadoAjuste(estadoBarra, texto, color, temporal);
 
         const visibles = obtenerSeccionesVisibles();
         secciones.forEach(function (seccion) {
@@ -143,6 +146,13 @@
             limpiarArrastre();
         }
         actualizarControles(mensaje, color);
+    }
+
+    function enfocarControlesOrganizacion() {
+        const primeraSeccion = obtenerSeccionesVisibles()[0];
+        const primerControl = primeraSeccion?.querySelector('[data-mover-seccion]:not(:disabled)');
+        window.scrollTo(0, 0);
+        (primerControl ?? vistaPlanificador).focus({ preventScroll: true });
     }
 
     function moverSeccion(seccion, destino) {
@@ -340,6 +350,9 @@
     interruptorModo.addEventListener('change', function () {
         if (interruptorModo.checked) {
             cambiarModo(true);
+            // Abrir la pestaña por el flujo habitual para conservar la vista seleccionada.
+            pestanaPlanificador.addEventListener('shown.bs.tab', enfocarControlesOrganizacion, { once: true });
+            bootstrap.Tab.getOrCreateInstance(pestanaPlanificador).show();
         } else {
             desactivarModo(interruptorModo);
         }

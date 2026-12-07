@@ -277,17 +277,22 @@ function formularioVacio(data) {
 
 // ---------- ALERTAS (SWEETALERT2) ----------
 
-function alertaFormularioVacio() {
-
+function mostrarAlertaValidacion(contenido) {
     return Swal.fire({
         icon: 'warning',
-        title: 'Aún no has completado nada',
-        text: 'Llena los campos marcados con * para crear tu tarea.',
         confirmButtonText: 'Entendido',
         confirmButtonColor: COLOR_PRINCIPAL,
         iconColor: COLOR_PRINCIPAL,
         color: COLOR_TEXTO,
-        returnFocus: false
+        returnFocus: false,
+        ...contenido
+    });
+}
+
+function alertaFormularioVacio() {
+    return mostrarAlertaValidacion({
+        title: 'Aún no has completado nada',
+        text: 'Llena los campos marcados con * para crear tu tarea.'
     });
 }
 
@@ -302,15 +307,9 @@ function alertaCamposIncompletos(errores) {
     const tituloFechaHora = titulosFechaHora[errores[0].idCampo];
 
     if (errores.length === 1 && tituloFechaHora) {
-        return Swal.fire({
-            icon: 'warning',
+        return mostrarAlertaValidacion({
             title: tituloFechaHora,
-            text: errores[0].mensaje,
-            confirmButtonText: 'Entendido',
-            confirmButtonColor: COLOR_PRINCIPAL,
-            iconColor: COLOR_PRINCIPAL,
-            color: COLOR_TEXTO,
-            returnFocus: false
+            text: errores[0].mensaje
         });
     }
 
@@ -318,18 +317,10 @@ function alertaCamposIncompletos(errores) {
         return '<li>' + error.mensaje + '</li>';
     }).join('');
 
-    return Swal.fire({
-        icon: 'warning',
+    return mostrarAlertaValidacion({
         title: 'Revisa los datos de la tarea',
         html: '<p class="mb-2">Corrige estos campos para guardar la tarea.</p>' +
-            '<ul style="text-align:left; display:inline-block; margin:0;">' +
-            items +
-            '</ul>',
-        confirmButtonText: 'Entendido',
-        confirmButtonColor: COLOR_PRINCIPAL,
-        iconColor: COLOR_PRINCIPAL,
-        color: COLOR_TEXTO,
-        returnFocus: false
+            '<ul style="text-align:left; display:inline-block; margin:0;">' + items + '</ul>'
     });
 }
 
@@ -600,9 +591,7 @@ function compararTareasPorFechaYHora(primera, segunda, direccion = -1) {
     return direccion * primera.hora.localeCompare(segunda.hora);
 }
 
-function renderTareas() {
-
-    const todasLasTareas = obtenerTareas();
+function renderTareas(todasLasTareas = obtenerTareas()) {
     const tareasFiltradas = todasLasTareas.filter(function (tarea) {
         return filtroActual === 'todas' || tarea.status === filtroActual;
     });
@@ -618,8 +607,7 @@ function normalizarBusqueda(texto) {
     return texto.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
 
-function renderTodasTareas() {
-    const tareas = obtenerTareas();
+function renderTodasTareas(tareas = obtenerTareas()) {
     if (buscarTarea.value.length > buscarTarea.maxLength) {
         buscarTarea.value = buscarTarea.value.slice(0, buscarTarea.maxLength);
     }
@@ -708,9 +696,9 @@ function crearItemTareaDia(tarea) {
 }
 
 // Mostrar las tareas de hoy y calcular el mismo progreso para las dos vistas.
-function renderTodoDia() {
+function renderTodoDia(tareas = obtenerTareas()) {
     const hoy = obtenerFechaLocal();
-    const tareasDelDia = obtenerTareas().filter(function (tarea) {
+    const tareasDelDia = tareas.filter(function (tarea) {
         return tarea.fecha === hoy;
     });
 
@@ -904,7 +892,7 @@ function crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas) {
         </td>`;
 }
 
-function renderCalendarios() {
+function renderCalendarios(tareas = obtenerTareas()) {
     const hoy = new Date();
     const nombreMes = capitalizar(formatoMesCalendario.format(mesCalendario));
     const fechaSeleccionada = obtenerFechaLocal(diaCalendario);
@@ -912,10 +900,10 @@ function renderCalendarios() {
     const sePuedeProgramar = sePuedeProgramarDiaCalendario(hoy);
     const tareasPorFecha = new Map();
 
-    obtenerTareas().forEach(function (tarea) {
-        const tareas = tareasPorFecha.get(tarea.fecha) || [];
-        tareas.push(tarea);
-        tareasPorFecha.set(tarea.fecha, tareas);
+    tareas.forEach(function (tarea) {
+        const tareasDeLaFecha = tareasPorFecha.get(tarea.fecha) || [];
+        tareasDeLaFecha.push(tarea);
+        tareasPorFecha.set(tarea.fecha, tareasDeLaFecha);
     });
 
     const tareasDelDia = tareasPorFecha.get(fechaSeleccionada) || [];
@@ -930,8 +918,8 @@ function renderCalendarios() {
     for (let semana = 0; semana < 6; semana++) {
         filas += '<tr>';
         for (let dia = 0; dia < 7; dia++) {
-            const tareas = tareasPorFecha.get(obtenerFechaLocal(fecha)) || [];
-            filas += crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas);
+            const tareasDeLaFecha = tareasPorFecha.get(obtenerFechaLocal(fecha)) || [];
+            filas += crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareasDeLaFecha);
             fecha.setDate(fecha.getDate() + 1);
         }
         filas += '</tr>';
@@ -985,10 +973,12 @@ calendarios.forEach(function (calendario) {
 // ---------- ACTUALIZAR LAS VISTAS ----------
 
 function renderAplicacion() {
-    renderTareas();
-    renderTodasTareas();
-    renderTodoDia();
-    renderCalendarios();
+    // Preparar los datos una vez para actualizar todas las vistas con las mismas tareas.
+    const tareas = obtenerTareas();
+    renderTareas(tareas);
+    renderTodasTareas(tareas);
+    renderTodoDia(tareas);
+    renderCalendarios(tareas);
 }
 
 function mostrarAvisoTareas(mensaje = '') {
@@ -1149,8 +1139,8 @@ Object.values(camposFiltrosTodasTareas).forEach(function (campo) {
 });
 
 filtrosTodasTareas.addEventListener('submit', function (event) {
+    // Los filtros se aplican al cambiar. Enter solo debe impedir el envío del formulario.
     event.preventDefault();
-    actualizarFiltrosTodasTareas();
 });
 
 document.querySelector('#btnRestablecerFiltros').addEventListener('click', function () {
@@ -1347,8 +1337,8 @@ function quitarErrorDelCampo(event) {
     }
 }
 
+// Los campos del formulario notifican los cambios con el mismo evento.
 formTarea.addEventListener('input', quitarErrorDelCampo);
-formTarea.addEventListener('change', quitarErrorDelCampo);
 
 
 // ---------- AL CARGAR LA PÁGINA ----------

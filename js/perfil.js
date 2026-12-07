@@ -220,7 +220,8 @@
             if (version === versionFoto) {
                 fotoBorrador = foto;
                 mostrarFoto(imagenVistaPrevia, iconoVistaPrevia, fotoBorrador);
-                mostrarEstadoAjuste(estadoPerfil, 'Foto lista para guardar.');
+                const mensaje = foto === perfilGuardado.foto ? 'La foto ya está guardada.' : 'Foto lista para guardar.';
+                mostrarEstadoAjuste(estadoPerfil, mensaje, 'text-body-secondary', true);
             }
         } catch (error) {
             if (version === versionFoto) {
@@ -243,8 +244,11 @@
     });
 
     document.querySelector('#btnCancelarPerfil').addEventListener('click', function () {
+        const hayBorrador = nombrePerfil.value !== perfilGuardado.nombre || fotoBorrador !== perfilGuardado.foto || btnGuardar.disabled;
         restaurarFormulario();
-        mostrarEstadoAjuste(estadoPerfil, 'Cambios descartados.');
+        if (hayBorrador) {
+            mostrarEstadoAjuste(estadoPerfil, 'Cambios descartados.', 'text-body-secondary', true);
+        }
     });
 
     formPerfil.addEventListener('submit', function (event) {
@@ -258,6 +262,12 @@
             mostrarEstadoAjuste(estadoPerfil);
             mostrarErrorNombre(nombre === '' ? 'Escribe un nombre de usuario.' : `Usa hasta ${nombrePerfil.maxLength} caracteres.`);
             nombrePerfil.focus();
+            return;
+        }
+
+        if (nombre === perfilGuardado.nombre && fotoBorrador === perfilGuardado.foto) {
+            mostrarErrorNombre();
+            mostrarEstadoAjuste(estadoPerfil, 'No hay cambios para guardar.', 'text-body-secondary', true);
             return;
         }
 
