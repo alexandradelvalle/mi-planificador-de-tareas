@@ -42,21 +42,33 @@ La idea parte de una premisa: cada persona tiene sus propios gustos, prioridades
 | 📋 **Lista de tareas** | Todas las tareas con filtros (todas, pendientes y completadas), edición y eliminación |
 | 🎨 **Personalización** | Temas y colores, nombre de usuario, avatar y orden de las secciones |
 
-### Etiquetas
+### Implementadas
+
+- Registro de tareas con título, notas, fecha, hora, categoría y prioridad.
+- Visualización dinámica de las tareas.
+- Edición y eliminación de tareas.
+- Confirmación antes de eliminar una tarea.
+- Validación de los campos del formulario.
+- Validación para evitar seleccionar fechas anteriores al día actual y horas pasadas cuando la tarea corresponde al día actual.
+- Cambio del estado de las tareas mediante un checkbox.
+- Sincronización del estado entre la lista general y la To-do-list del día.
+- Filtros para visualizar todas las tareas, las pendientes y las completadas.
+- Persistencia de las tareas en el navegador mediante `localStorage`.
+- Recuperación de la información guardada al volver a abrir la aplicación.
+- Carga de tareas de ejemplo cuando no existen datos guardados.
+
+### Organización de las tareas
 
 - **Categorías:** Trabajo, Personal, Estudio, Salud y Ocio.
-- **Prioridades:** Alta 🔴, Media 🟡 y Baja 🟢. La prioridad se identifica con un color en todas las vistas.
+- **Prioridades:** Alta, Media y Baja.
+- **Estados:** Pendiente y Completada.
 
-## ✅ Desarrollo
+### Funcionalidades previstas
 
-- [ ] Construcción de la estructura principal de la interfaz con formulario para registrar tareas.
-- [ ] Componente visual para representar cada tarea.
-- [ ] Validación de los datos del formulario.
-- [ ] Implementación de operaciones CRUD.
-- [ ] Consumo e integración de APIs.
-- [ ] Desarrollo del backend y conexión con el frontend.
-- [ ] Persistencia de datos mediante una base de datos SQL.
-- [ ] Opciones de personalización del espacio.
+- Calendario mensual con las tareas programadas.
+- Opciones de personalización del espacio.
+- Integración con servicios externos mediante APIs.
+- Desarrollo del backend y conexión con una base de datos SQL.
 
 ## 💻 Tecnologías
 
@@ -77,6 +89,7 @@ Las tecnologías se incorporarán según los objetivos de cada sprint.
 
 ## 📁 Estructura del proyecto
 
+```text
 mi-planificador-de-tareas/
 ├── css/
 │   └── styles.css
@@ -86,12 +99,25 @@ mi-planificador-de-tareas/
 │   └── taskManager.js
 ├── index.html
 └── README.md
+```
+
+## 🚀 Instalación y ejecución
+
+1. Clona el repositorio:
+
+   ```bash
+   git clone https://github.com/alexandradelvalle/mi-planificador-de-tareas.git
+   ```
+
+2. Abre la carpeta del proyecto en Visual Studio Code.
+
+3. Abre `index.html` en el navegador para visualizar la aplicación.
 
 ## 📌 Estado del proyecto
 
-**Estado actual:** Sprint 2 — funcionalidades de gestión de tareas implementadas.
+**Estado actual:** Sprint 3 — desarrollo de funcionalidades y persistencia de tareas.
 
-Durante este sprint se incorporaron la clase TaskManager, el registro dinámico de tareas, la gestión de su estado, la eliminación y la persistencia de información mediante localStorage.
+Durante el desarrollo se han incorporado operaciones para registrar, consultar, actualizar y eliminar tareas, gestionar sus estados, validar los datos y conservar la información mediante `localStorage`.
 
 Proyecto académico en desarrollo progresivo durante un bootcamp Full Stack.
 

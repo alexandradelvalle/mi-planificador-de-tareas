@@ -1,32 +1,62 @@
-
 // ---------- CLASE PARA GESTIONAR LAS TAREAS ----------
 
 class TaskManager {
 
     constructor(currentId = 0, initialTasks = []) {
-        // Colección de tareas registradas.
+        // Colección de tareas y último identificador utilizado.
         this.tasks = [];
         this.currentId = currentId;
-        this.storageKey = 'planificadorTareas';
-
-        this.load(initialTasks);
+        this.initialTasks = initialTasks;
     }
 
-    // Cargar las tareas guardadas o iniciar con los ejemplos.
-    load(initialTasks = []) {
+    // Guardar las tareas y el identificador en Local Storage.
+    save() {
+        const tasksJson = JSON.stringify(this.tasks);
+        localStorage.setItem('tasks', tasksJson);
 
-        const savedTasks = localStorage.getItem(this.storageKey);
-        const savedId = localStorage.getItem(this.storageKey + '_currentId');
+        const currentId = String(this.currentId);
+        localStorage.setItem('currentId', currentId);
+    }
 
-        if (savedTasks !== null) {
-            this.tasks = JSON.parse(savedTasks);
+    // Recuperar las tareas guardadas o iniciar con los ejemplos.
+    load() {
 
-            this.currentId = savedId !== null
-                ? Math.max(this.currentId, Number(savedId))
-                : this.currentId;
+        // Leer las claves actuales de la Tarea 8.
+        let tasksJson = localStorage.getItem('tasks');
+        let currentId = localStorage.getItem('currentId');
 
+        // Migrar los datos guardados con las claves anteriores del proyecto.
+        if (tasksJson === null) {
+            const oldTasks = localStorage.getItem('planificadorTareas');
+            const oldCurrentId = localStorage.getItem('planificadorTareas_currentId');
+
+            if (oldTasks !== null) {
+                tasksJson = oldTasks;
+                currentId = oldCurrentId;
+            }
+        }
+
+        if (tasksJson !== null) {
+            try {
+                const savedTasks = JSON.parse(tasksJson);
+                this.tasks = Array.isArray(savedTasks) ? savedTasks : [];
+            } catch (error) {
+                console.error('No fue posible recuperar las tareas guardadas:', error);
+                this.tasks = this.initialTasks.map(function (task) {
+                    return {
+                        id: task.id,
+                        name: task.titulo,
+                        description: task.notas,
+                        dueDate: task.fecha,
+                        status: task.status,
+                        hora: task.hora,
+                        categoria: task.categoria,
+                        prioridad: task.prioridad
+                    };
+                });
+            }
         } else {
-            this.tasks = initialTasks.map(function (task) {
+            this.tasks = this.initialTasks.map(function (task) {
                 return {
                     id: task.id,
                     name: task.titulo,
@@ -40,27 +70,24 @@ class TaskManager {
             });
         }
 
-        // Mantener el identificador por encima del último ID registrado.
+        // Recuperar el ID y asegurar que sea mayor o igual al último ID existente.
+        this.currentId = currentId !== null
+            ? Math.max(this.currentId, Number(currentId) || 0)
+            : this.currentId;
+
         if (this.tasks.length > 0) {
             const ultimoId = Math.max(...this.tasks.map(function (task) {
-                return task.id;
+                return Number(task.id) || 0;
             }));
-
             this.currentId = Math.max(this.currentId, ultimoId);
         }
 
+        // Guardar en el formato actual, incluida la migración si existían claves antiguas.
         this.save();
-    }
-
-    // Guardar las tareas y el último identificador utilizado.
-    save() {
-        localStorage.setItem(this.storageKey, JSON.stringify(this.tasks));
-        localStorage.setItem(this.storageKey + '_currentId', this.currentId);
     }
 
     // Crear y registrar una nueva tarea.
     addTask(name, description, dueDate, status, details = {}) {
-
         this.currentId++;
 
         const newTask = {
@@ -75,28 +102,18 @@ class TaskManager {
         };
 
         this.tasks.push(newTask);
-
         return newTask;
     }
 
     // Buscar una tarea mediante su identificador.
     getTaskById(taskId) {
-
-        let foundTask;
-
-        for (let task of this.tasks) {
-            if (task.id === taskId) {
-                foundTask = task;
-                break;
-            }
-        }
-
-        return foundTask;
+        return this.tasks.find(function (task) {
+            return Number(task.id) === Number(taskId);
+        });
     }
 
     // Actualizar los datos de una tarea existente.
     updateTask(taskId, data) {
-
         const task = this.getTaskById(taskId);
 
         if (!task) {
@@ -115,15 +132,8 @@ class TaskManager {
 
     // Eliminar una tarea según su identificador.
     deleteTask(taskId) {
-
-        const newTasks = [];
-
-        for (let task of this.tasks) {
-            if (task.id !== taskId) {
-                newTasks.push(task);
-            }
-        }
-
-        this.tasks = newTasks;
+        this.tasks = this.tasks.filter(function (task) {
+            return Number(task.id) !== Number(taskId);
+        });
     }
 }
