@@ -1,9 +1,20 @@
-// Mostrar del mismo modo los resultados de guardado de Personalizar mi espacio.
-function mostrarEstadoAjuste(elemento, mensaje = '', color = 'text-body-secondary') {
+const DURACION_ESTADO_AJUSTE = 5000;
+const temporizadoresEstadoAjuste = new WeakMap();
+
+// Retirar las confirmaciones sin borrar un aviso más reciente del mismo ajuste.
+function mostrarEstadoAjuste(elemento, mensaje = '', color = 'text-body-secondary', temporal = color === 'text-success') {
+    window.clearTimeout(temporizadoresEstadoAjuste.get(elemento));
+    temporizadoresEstadoAjuste.delete(elemento);
     elemento.classList.remove('text-body-secondary', 'text-success', 'text-danger');
     elemento.classList.add(color);
     elemento.classList.toggle('visually-hidden', mensaje === '');
     elemento.textContent = mensaje;
+
+    if (mensaje && temporal) {
+        temporizadoresEstadoAjuste.set(elemento, window.setTimeout(function () {
+            mostrarEstadoAjuste(elemento);
+        }, DURACION_ESTADO_AJUSTE));
+    }
 }
 
 (function () {
@@ -78,7 +89,7 @@ function mostrarEstadoAjuste(elemento, mensaje = '', color = 'text-body-secondar
 
         selectorTema.addEventListener('change', function (event) {
             const tema = event.target.value;
-            if (!NOMBRES_TEMA.has(tema)) {
+            if (!NOMBRES_TEMA.has(tema) || tema === temaElegido) {
                 return;
             }
             if (!guardarPreferencia(CLAVE_TEMA, tema)) {
@@ -95,7 +106,7 @@ function mostrarEstadoAjuste(elemento, mensaje = '', color = 'text-body-secondar
 
         selectorModo.addEventListener('change', function (event) {
             const modo = event.target.value;
-            if (!MODOS.has(modo)) {
+            if (!MODOS.has(modo) || modo === modoElegido) {
                 return;
             }
             if (!guardarPreferencia(CLAVE_MODO, modo)) {
