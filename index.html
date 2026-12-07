@@ -5,11 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi planificador de tareas</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon.png">
 
     <!-- Aplicar la apariencia guardada antes de mostrar la página. -->
     <script src="js/personalizacion.js"></script>
 
     <!-- Tipografías de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- CSS de Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -22,29 +26,22 @@
 
 <body>
 
-    <!-- Contenedor principal con d-flex para permitir el empuje horizontal al abrir el menú -->
-    <div class="d-flex min-vh-100">
+    <div class="marco-planificador">
 
         <!-- ///// MENÚ LATERAL ///// -->
-        <!-- Inicia CERRADO (sin la clase "show") para que primero se vea el botón de hamburguesa en el header -->
-        <nav id="menuLateral" class="collapse collapse-horizontal sticky-top align-self-start flex-shrink-0 vh-100"
+        <nav id="menuLateral" class="collapse collapse-horizontal menu-lateral"
             aria-label="Menú principal">
-            <!-- El menú permanece en la ventana y tiene su propio scroll si falta altura. -->
-            <div class="d-flex flex-column h-100 overflow-y-auto bg-body border-end p-3" style="width: 260px;">
+            <div class="interior-menu">
 
                 <!-- Fila superior del menú: Botón para cerrar + Título -->
-                <div class="d-flex align-items-center gap-2 mb-4 py-1">
-                    <!-- BOTÓN INTERNO: Solo existe y se ve cuando la barra está abierta -->
-                    <button
-                        class="btn btn-sm bg-transparent text-body-secondary p-1 d-flex align-items-center justify-content-center border-0"
-                        type="button" data-bs-toggle="collapse"
-                        data-bs-target="#menuLateral, #contenedorBotonHamburguesa, #espaciadorMain" aria-expanded="true"
-                        aria-controls="menuLateral contenedorBotonHamburguesa espaciadorMain" title="Cerrar menú"
-                        aria-label="Cerrar menú">
-                        <i class="bi bi-layout-sidebar fs-5"></i>
+                <div class="encabezado-menu">
+                    <!-- En móvil también abre el menú desde la barra de iconos. -->
+                    <button id="btnMenuInterior" class="btn boton-icono" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#menuLateral, #contenedorBotonHamburguesa, #espaciadorMain" aria-expanded="false"
+                        aria-controls="menuLateral" title="Abrir menú" aria-label="Abrir menú">
+                        <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
                     </button>
-
-                    <h2 class="h5 text-primary fw-bold mb-0">Mi espacio</h2>
+                    <h2 class="mb-0 menu-texto">Mi espacio</h2>
                 </div>
 
                 <!-- ///// OPCIONES DEL MENÚ (FILTROS DE VISTAS) ///// -->
@@ -52,91 +49,89 @@
                     aria-orientation="vertical">
 
                     <!-- Filtro 1: Mi Planificador (Todos los elementos) -->
-                    <button class="nav-link d-flex align-items-center gap-2 text-start active border-0" id="tab-planificador"
+                    <button class="nav-link d-flex align-items-center gap-3 text-start active border-0" id="tab-planificador"
                         data-bs-toggle="tab" data-bs-target="#vistaPlanificador" type="button" role="tab"
-                        aria-controls="vistaPlanificador" aria-selected="true">
-                        <i class="bi bi-journal-check flex-shrink-0" aria-hidden="true"></i>
-                        Mi planificador
+                        aria-controls="vistaPlanificador" aria-selected="true" title="Mi planificador">
+                        <i class="bi bi-house flex-shrink-0" aria-hidden="true"></i>
+                        <span class="menu-texto">Mi planificador</span>
                     </button>
 
                     <!-- Filtro 2: Mi Día (To-do list del día) -->
-                    <button class="nav-link d-flex align-items-center gap-2 text-start border-0" id="tab-midia" data-bs-toggle="tab"
+                    <button class="nav-link d-flex align-items-center gap-3 text-start border-0" id="tab-midia" data-bs-toggle="tab"
                         data-bs-target="#vistaMiDia" type="button" role="tab" aria-controls="vistaMiDia"
-                        aria-selected="false">
-                        <i class="bi bi-check2-square flex-shrink-0" aria-hidden="true"></i>
-                        Mi día
+                        aria-selected="false" title="Mi día">
+                        <i class="bi bi-calendar-check flex-shrink-0" aria-hidden="true"></i>
+                        <span class="menu-texto">Mi día</span>
                     </button>
 
                     <!-- Filtro 3: Calendario (Calendario actualizado con tareas) -->
-                    <button class="nav-link d-flex align-items-center gap-2 text-start border-0" id="tab-calendario" data-bs-toggle="tab"
+                    <button class="nav-link d-flex align-items-center gap-3 text-start border-0" id="tab-calendario" data-bs-toggle="tab"
                         data-bs-target="#vistaCalendario" type="button" role="tab" aria-controls="vistaCalendario"
-                        aria-selected="false">
+                        aria-selected="false" title="Calendario">
                         <i class="bi bi-calendar3 flex-shrink-0" aria-hidden="true"></i>
-                        Calendario
+                        <span class="menu-texto">Calendario</span>
                     </button>
 
                     <!-- Filtro 4: Todas mis tareas (Agregar tarea y lista completa) -->
-                    <button class="nav-link d-flex align-items-center gap-2 text-start border-0" id="tab-todas" data-bs-toggle="tab"
+                    <button class="nav-link d-flex align-items-center gap-3 text-start border-0" id="tab-todas" data-bs-toggle="tab"
                         data-bs-target="#vistaTodasTareas" type="button" role="tab" aria-controls="vistaTodasTareas"
-                        aria-selected="false">
-                        <i class="bi bi-list-check flex-shrink-0" aria-hidden="true"></i>
-                        Todas mis tareas
+                        aria-selected="false" title="Todas mis tareas">
+                        <i class="bi bi-list-task flex-shrink-0" aria-hidden="true"></i>
+                        <span class="menu-texto">Todas mis tareas</span>
                     </button>
 
                     <!-- Filtro 5: Personalizar mi espacio (Editar perfil, temas, frase y orden) -->
-                    <div class="mt-4 pt-3 border-top" role="presentation">
-                        <button class="nav-link d-flex align-items-center gap-2 text-start border-0 w-100" id="tab-personalizar"
+                    <div class="separador-menu" role="presentation">
+                        <button class="nav-link d-flex align-items-center gap-3 text-start border-0 w-100" id="tab-personalizar"
                             data-bs-toggle="tab" data-bs-target="#vistaPersonalizar" type="button" role="tab"
-                            aria-controls="vistaPersonalizar" aria-selected="false">
+                            aria-controls="vistaPersonalizar" aria-selected="false" title="Personalizar mi espacio">
                             <i class="bi bi-palette flex-shrink-0" aria-hidden="true"></i>
-                            Personalizar mi espacio
+                            <span class="menu-texto">Personalizar mi espacio</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Sección que muestra el tema actual -->
-                <div class="mb-3 pt-3 border-top text-body-secondary small px-3">
-                    <div class="mb-2">Tema actual</div>
-                    <div id="nombreTemaActual" class="text-body">Predeterminado</div>
+                <div class="tema-actual menu-texto">
+                    <span class="tema-actual-icono" aria-hidden="true"><i class="bi bi-palette-fill"></i></span>
+                    <span>Tema actual</span>
+                    <span id="nombreTemaActual">Predeterminado</span>
                 </div>
             </div>
         </nav>
+        <div id="fondoMenuLateral" class="fondo-menu" aria-hidden="true"></div>
 
         <!-- Contenedor de contenido de la vista principal -->
-        <div class="flex-grow-1 d-flex flex-column overflow-hidden">
+        <div class="area-planificador" id="areaPlanificador">
 
             <!-- ///// ENCABEZADO (HEADER) ///// -->
-            <header class="navbar navbar-expand bg-body border-bottom px-3 px-md-4 py-3">
-                <div class="container-fluid p-0 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <header class="barra-superior">
+                <div class="interior-barra-superior">
 
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="controles-barra-superior">
 
                         <!-- CONTENEDOR DEL BOTÓN HAMBURGUESA EXTERNO -->
-                        <!-- Inicia VISIBLE (con la clase "show") porque el menú empieza cerrado -->
                         <div id="contenedorBotonHamburguesa" class="collapse collapse-horizontal show flex-shrink-0">
-                            <!-- BOTÓN EXTERNO: Al presionarlo, abre el menú y oculta este mismo contenedor -->
-                            <button
-                                class="btn btn-sm bg-transparent text-body-secondary p-1 d-flex align-items-center justify-content-center border-0"
+                            <button id="btnMenuLateral" class="btn boton-icono"
                                 type="button" data-bs-toggle="collapse"
                                 data-bs-target="#menuLateral, #contenedorBotonHamburguesa, #espaciadorMain"
                                 aria-expanded="false"
-                                aria-controls="menuLateral contenedorBotonHamburguesa espaciadorMain" title="Abrir menú"
+                                aria-controls="menuLateral" title="Abrir menú"
                                 aria-label="Abrir menú">
-                                <i class="bi bi-list fs-4"></i>
+                                <i class="bi bi-list" aria-hidden="true"></i>
                             </button>
                         </div>
 
                         <!-- Logo y nombre del planificador -->
-                        <h1 class="navbar-brand d-flex align-items-center gap-2 m-0 fw-bold text-body text-wrap">
-                            <img src="img/logo-plann.png" alt="Logo Mi planificador" width="40" height="40"
-                                class="d-inline-block object-fit-contain flex-shrink-0">
+                        <div class="marca-planificador">
+                            <img src="img/logo-calendario.png" alt="" class="logo-planificador" width="40" height="40">
                             <span>Mi planificador de tareas</span>
-                        </h1>
+                        </div>
                     </div>
 
                     <!-- Avatar y usuario -->
-                    <div class="d-flex align-items-center gap-2 ms-auto me-md-5">
-                        <span class="position-relative d-inline-flex align-items-center justify-content-center rounded-circle bg-body-secondary flex-shrink-0">
+                    <div class="perfil-encabezado">
+                        <span class="avatar-encabezado position-relative d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0">
                             <img id="fotoPerfilHeader" width="48" height="48" alt=""
                                 class="invisible rounded-circle object-fit-cover">
                             <i id="iconoPerfilHeader" class="bi bi-person-fill fs-3 text-body-secondary position-absolute" aria-hidden="true"></i>
@@ -148,18 +143,14 @@
             </header>
 
             <!-- ///// CONTENIDO EN MAIN  ///// -->
-            <main class="p-4 flex-grow-1">
-
-                <!-- Fila: espaciador (se colapsa con el menú) + contenido -->
-                <div class="d-flex">
-
-                    <!-- ESPACIADOR: se colapsa junto con el menú para que el contenido siga alineado con el logo -->
-                    <div id="espaciadorMain" class="collapse collapse-horizontal show flex-shrink-0" aria-hidden="true">
-                        <div class="d-none d-md-block" style="width: 4rem"></div>
+            <main class="contenido-planificador">
+                <div class="contenedor-vista">
+                    <!-- El espaciador se recoge al abrir el menú en escritorio. -->
+                    <div id="espaciadorMain" class="collapse collapse-horizontal show espaciador-principal" aria-hidden="true">
+                        <div></div>
                     </div>
-
-                    <!-- CONTENIDO -->
-                    <div class="flex-grow-1 pe-md-5 overflow-hidden">
+                    <div class="contenido-vista">
+                        <h1 id="tituloVista" class="visually-hidden">Mi planificador</h1>
 
                         <p id="avisoTareasGuardadas" class="alert alert-warning d-none mb-3" role="alert"></p>
 
@@ -217,21 +208,21 @@
                                                         <p class="mb-1 fw-medium">¡Tu día está esperando por ti!</p>
                                                         <p class="mb-0 small">No hay tareas programadas para hoy.</p>
                                                     </div>
-                                                    <div class="table-responsive overflow-y-auto d-none" data-tabla-dia style="max-height: 250px;">
-                                                        <table class="table table-sm align-middle mb-0" aria-label="Tareas de hoy">
-                                                            <thead class="fs-6">
-                                                                <tr>
-                                                                    <th scope="col" class="bg-transparent ps-3 pe-2"><span class="visually-hidden">Estado</span></th>
-                                                                    <th scope="col" class="bg-transparent fw-normal px-2" aria-sort="descending">Hora</th>
-                                                                    <th scope="col" class="bg-transparent fw-normal w-100">
+                                                    <div class="table-responsive overflow-y-auto d-none" data-tabla-dia>
+                                                        <table class="table lista-tareas table-sm align-middle mb-0" role="table" aria-label="Tareas de hoy">
+                                                            <thead role="rowgroup">
+                                                                <tr role="row">
+                                                                    <th scope="col" class="tarea-estado"><span class="visually-hidden">Estado</span></th>
+                                                                    <th scope="col" class="px-2" aria-sort="descending">Hora</th>
+                                                                    <th scope="col" class="w-100">
                                                                         <span class="d-flex align-items-center gap-2">
-                                                                            <span class="p-1 flex-shrink-0" aria-hidden="true"></span>Tarea
+                                                                            <span class="punto-prioridad" aria-hidden="true"></span>Tarea
                                                                         </span>
                                                                     </th>
-                                                                    <th scope="col" class="bg-transparent fw-normal text-end pe-3">Categoría</th>
+                                                                    <th scope="col" class="text-end pe-3">Categoría</th>
                                                                 </tr>
                                                             </thead>
-                                                            <tbody class="fs-6" data-lista-dia></tbody>
+                                                            <tbody role="rowgroup" data-lista-dia></tbody>
                                                         </table>
                                                     </div>
                                                 </div>
@@ -263,7 +254,7 @@
                                                     <div class="row g-2">
 
                                                         <!-- LADO IZQUIERDO: título y notas -->
-                                                        <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                                                        <div class="col-12 columna-formulario-tarea d-flex flex-column gap-2">
 
                                                             <!-- TÍTULO (obligatorio) -->
                                                             <div class="form-floating">
@@ -291,67 +282,58 @@
                                                             </div>
                                                         </div>
 
-                                                        <!-- LADO DERECHO: campos y botón -->
-                                                        <div class="col-12 col-lg-6 d-flex flex-column flex-lg-row gap-2">
+                                                        <!-- LADO DERECHO: programación, etiquetas y botón -->
+                                                        <div class="col-12 columna-formulario-tarea d-flex flex-column gap-2">
 
-                                                            <div class="flex-grow-1 d-flex flex-column gap-2">
-
-                                                                <!-- FILA 1: fecha (obligatoria) y hora -->
-                                                                <div class="row g-2">
-                                                                    <div class="col-6">
-                                                                        <div class="form-floating">
-                                                                            <input type="date" class="form-control"
-                                                                                id="fechaTarea" placeholder=" " required>
-                                                                            <label for="fechaTarea">Fecha <span
-                                                                                    class="text-danger">*</span></label>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="col-6">
-                                                                        <div class="form-floating">
-                                                                            <input type="time" class="form-control"
-                                                                                id="horaTarea" placeholder=" ">
-                                                                            <label for="horaTarea">Hora</label>
-                                                                        </div>
+                                                            <!-- Fecha (obligatoria) y hora. -->
+                                                            <div class="row g-2">
+                                                                <div class="col-6">
+                                                                    <div class="form-floating">
+                                                                        <input type="date" class="form-control"
+                                                                            id="fechaTarea" placeholder=" " required>
+                                                                        <label for="fechaTarea">Fecha <span
+                                                                                class="text-danger">*</span></label>
                                                                     </div>
                                                                 </div>
-
-                                                                <!-- FILA 2: categoría y prioridad (obligatorias) -->
-                                                                <div class="row g-2 flex-grow-1">
-                                                                    <div class="col-6 d-flex">
-                                                                        <div class="form-floating flex-grow-1 d-flex">
-                                                                            <select class="form-select h-auto"
-                                                                                id="categoriaTarea" required>
-                                                                                <option value="" selected></option>
-                                                                                <option value="trabajo">Trabajo</option>
-                                                                                <option value="personal">Personal</option>
-                                                                                <option value="estudio">Estudio</option>
-                                                                                <option value="salud">Salud</option>
-                                                                                <option value="ocio">Ocio</option>
-                                                                            </select>
-                                                                            <label for="categoriaTarea">Categoría <span
-                                                                                    class="text-danger">*</span></label>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="col-6 d-flex">
-                                                                        <div class="form-floating flex-grow-1 d-flex">
-                                                                            <select class="form-select h-auto"
-                                                                                id="prioridadTarea" required>
-                                                                                <option value="" selected></option>
-                                                                                <option value="alta">Alta</option>
-                                                                                <option value="media">Media</option>
-                                                                                <option value="baja">Baja</option>
-                                                                            </select>
-                                                                            <label for="prioridadTarea">Prioridad <span
-                                                                                    class="text-danger">*</span></label>
-                                                                        </div>
+                                                                <div class="col-6">
+                                                                    <div class="form-floating">
+                                                                        <input type="time" class="form-control"
+                                                                            id="horaTarea" placeholder=" ">
+                                                                        <label for="horaTarea">Hora</label>
                                                                     </div>
                                                                 </div>
                                                             </div>
 
-                                                            <!-- BOTÓN GUARDAR -->
-                                                            <div class="d-grid d-lg-block align-self-lg-end">
-                                                                <button type="submit" id="btnGuardarTareaEnLinea"
-                                                                    class="btn btn-primary px-4">Guardar</button>
+                                                            <!-- Opciones que comparten colores con las etiquetas de las listas. -->
+                                                            <fieldset id="categoriaTarea" class="grupo-opciones-tarea">
+                                                                <legend>Categoría <span class="text-danger" aria-hidden="true">*</span></legend>
+                                                                <div class="opciones-tarea">
+                                                                    <input type="radio" class="btn-check" id="categoria-tarea-trabajo" name="categoria" value="trabajo" required>
+                                                                    <label for="categoria-tarea-trabajo" class="opcion-tarea" data-categoria="trabajo">Trabajo</label>
+                                                                    <input type="radio" class="btn-check" id="categoria-tarea-personal" name="categoria" value="personal">
+                                                                    <label for="categoria-tarea-personal" class="opcion-tarea" data-categoria="personal">Personal</label>
+                                                                    <input type="radio" class="btn-check" id="categoria-tarea-estudio" name="categoria" value="estudio">
+                                                                    <label for="categoria-tarea-estudio" class="opcion-tarea" data-categoria="estudio">Estudio</label>
+                                                                    <input type="radio" class="btn-check" id="categoria-tarea-salud" name="categoria" value="salud">
+                                                                    <label for="categoria-tarea-salud" class="opcion-tarea" data-categoria="salud">Salud</label>
+                                                                    <input type="radio" class="btn-check" id="categoria-tarea-ocio" name="categoria" value="ocio">
+                                                                    <label for="categoria-tarea-ocio" class="opcion-tarea" data-categoria="ocio">Ocio</label>
+                                                                </div>
+                                                            </fieldset>
+
+                                                            <div class="d-flex flex-wrap align-items-end gap-2 mt-auto">
+                                                                <fieldset id="prioridadTarea" class="grupo-opciones-tarea grupo-prioridad-tarea">
+                                                                    <legend>Prioridad <span class="text-danger" aria-hidden="true">*</span></legend>
+                                                                    <div class="opciones-tarea">
+                                                                        <input type="radio" class="btn-check" id="prioridad-tarea-alta" name="prioridad" value="alta" required>
+                                                                        <label for="prioridad-tarea-alta" class="opcion-tarea etiqueta-prioridad" data-prioridad="alta">Alta</label>
+                                                                        <input type="radio" class="btn-check" id="prioridad-tarea-media" name="prioridad" value="media">
+                                                                        <label for="prioridad-tarea-media" class="opcion-tarea etiqueta-prioridad" data-prioridad="media">Media</label>
+                                                                        <input type="radio" class="btn-check" id="prioridad-tarea-baja" name="prioridad" value="baja">
+                                                                        <label for="prioridad-tarea-baja" class="opcion-tarea etiqueta-prioridad" data-prioridad="baja">Baja</label>
+                                                                    </div>
+                                                                </fieldset>
+                                                                <button type="submit" id="btnGuardarTareaEnLinea" class="btn btn-primary px-4 ms-auto">Guardar</button>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -366,10 +348,8 @@
                                         <div class="card">
                                             <div class="card-body">
 
-                                                <!-- Encabezado: título a la izquierda y filtros a la derecha (en celular se apilan) -->
-                                                <!-- flex-wrap = si no caben en una línea, bajan. gap-3 = separación entre ellos -->
-                                                <div
-                                                    class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                                                <!-- Título seguido de los filtros de la lista. -->
+                                                <div class="d-grid gap-2 mb-3">
 
                                                     <h2 id="titulo-lista" class="h6 fw-bold mb-0">
                                                         <i class="bi bi-list-check text-primary me-2"
@@ -395,7 +375,7 @@
                                                     </div>
 
                                                 </div>
-                                                <div class="border rounded-3 p-2" data-tabla-tareas="listaTareas"></div>
+                                                <div data-tabla-tareas="listaTareas"></div>
                                             </div>
                                         </div>
 
@@ -423,7 +403,7 @@
                                                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar nueva tarea
                                             </button>
                                         </div>
-                                        <div class="border rounded-3 p-2" data-contenido-dia data-tabla-tareas="listaMiDia"></div>
+                                        <div data-contenido-dia data-tabla-tareas="listaMiDia"></div>
                                     </div>
                                 </section>
                             </div>
@@ -433,7 +413,7 @@
                                 aria-labelledby="tab-calendario" tabindex="0">
                                 <div class="mb-4" data-frase-planificador="calendario"></div>
                                 <section class="card" aria-labelledby="titulo-vista-calendario">
-                                    <div class="card-body">
+                                    <div class="card-body cuerpo-calendario">
                                         <h2 id="titulo-vista-calendario" class="h6 fw-bold mb-3">
                                             <i class="bi bi-calendar3 text-primary me-2" aria-hidden="true"></i>Calendario
                                         </h2>
@@ -457,7 +437,7 @@
                                             <p class="small text-body-secondary mb-2 d-none" data-aviso-fecha-pasada>
                                                 Elige hoy o una fecha futura para agregar una tarea.
                                             </p>
-                                            <div class="border rounded-3 p-2" data-tabla-tareas="listaTareasCalendario"></div>
+                                            <div data-tabla-tareas="listaTareasCalendario"></div>
                                         </section>
                                     </div>
                                 </section>
@@ -480,12 +460,12 @@
                                         </div>
 
                                         <!-- Los filtros de esta vista se pueden combinar. -->
-                                        <form id="filtrosTodasTareas" class="row g-2 mb-3" aria-label="Filtrar todas mis tareas">
-                                            <div class="col-12 col-lg-4">
+                                        <form id="filtrosTodasTareas" class="mb-3" aria-label="Filtrar todas mis tareas">
+                                            <div class="busqueda-filtros-tareas">
                                                 <label for="buscarTarea" class="form-label small">Buscar por título</label>
                                                 <input type="search" id="buscarTarea" class="form-control form-control-sm" maxlength="100">
                                             </div>
-                                            <div class="col-6 col-lg-2">
+                                            <div>
                                                 <label for="filtrarEstadoTarea" class="form-label small">Estado</label>
                                                 <select id="filtrarEstadoTarea" class="form-select form-select-sm">
                                                     <option value="todas">Todas</option>
@@ -493,43 +473,43 @@
                                                     <option value="COMPLETADA">Completadas</option>
                                                 </select>
                                             </div>
-                                            <div class="col-6 col-lg-2">
+                                            <div>
                                                 <label for="filtrarCategoriaTarea" class="form-label small">Categoría</label>
                                                 <select id="filtrarCategoriaTarea" class="form-select form-select-sm">
                                                     <option value="">Todas</option>
                                                 </select>
                                             </div>
-                                            <div class="col-6 col-lg-2">
+                                            <div>
                                                 <label for="filtrarPrioridadTarea" class="form-label small">Prioridad</label>
                                                 <select id="filtrarPrioridadTarea" class="form-select form-select-sm">
                                                     <option value="">Todas</option>
                                                 </select>
                                             </div>
-                                            <div class="col-6 col-lg-2">
+                                            <div>
                                                 <label for="ordenFechaTareas" class="form-label small">Orden por fecha y hora</label>
                                                 <select id="ordenFechaTareas" class="form-select form-select-sm">
                                                     <option value="desc">Descendente</option>
                                                     <option value="asc">Ascendente</option>
                                                 </select>
                                             </div>
-                                            <div class="col-12 d-flex justify-content-end">
+                                            <div class="acciones-filtros-tareas d-flex justify-content-end">
                                                 <button type="button" id="btnRestablecerFiltros" class="btn btn-outline-secondary btn-sm">
                                                     Restablecer filtros
                                                 </button>
                                             </div>
                                         </form>
 
-                                        <div class="border rounded-3 p-2" data-tabla-tareas="listaTodasTareas"></div>
+                                        <div data-tabla-tareas="listaTodasTareas"></div>
                                     </div>
                                 </section>
                             </div>
                             <!-- ///// VISTA: PERSONALIZAR MI ESPACIO ///// -->
                             <div class="tab-pane fade" id="vistaPersonalizar" role="tabpanel"
                                 aria-labelledby="tab-personalizar" tabindex="0">
-                                <div class="row g-3 g-xl-4 justify-content-center align-items-start">
-                                    <div class="col-12 col-lg-6 col-xl-5 d-flex flex-column gap-3">
+                                <div class="distribucion-personalizacion">
+                                    <div class="columna-personalizacion">
                                         <section class="card" aria-labelledby="titulo-perfil">
-                                            <div class="card-body p-3">
+                                            <div class="card-body">
                                                 <h2 id="titulo-perfil" class="h6 fw-semibold mb-3">
                                                     <i class="bi bi-person-gear text-primary me-2" aria-hidden="true"></i>Configurar perfil
                                                 </h2>
@@ -562,7 +542,7 @@
 
                                                         <p id="estadoPerfil" class="small mt-2 mb-0 visually-hidden" role="status"></p>
                                                     </div>
-                                                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                                                    <div class="col-12 acciones-personalizacion">
                                                         <button type="button" id="btnCancelarPerfil" class="btn btn-outline-secondary">Cancelar</button>
                                                         <button type="submit" id="btnGuardarPerfil" class="btn btn-primary">Guardar cambios</button>
                                                     </div>
@@ -571,7 +551,7 @@
                                         </section>
 
                                         <section class="card" aria-labelledby="titulo-editar-frase">
-                                            <div class="card-body p-3">
+                                            <div class="card-body">
                                                 <h2 id="titulo-editar-frase" class="h6 fw-semibold mb-3">
                                                     <i class="bi bi-chat-square-quote text-primary me-2" aria-hidden="true"></i>Frase del planificador
                                                 </h2>
@@ -607,7 +587,7 @@
                                                     </fieldset>
 
                                                     <p id="estadoFrasePlanificador" class="small mt-2 mb-0 visually-hidden" role="status"></p>
-                                                    <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3 mt-3">
+                                                    <div class="acciones-personalizacion">
                                                         <button type="button" id="btnCancelarFrase" class="btn btn-outline-secondary">Cancelar</button>
                                                         <button type="submit" id="btnGuardarFrase" class="btn btn-primary">Guardar cambios</button>
                                                     </div>
@@ -616,16 +596,16 @@
                                         </section>
                                     </div>
 
-                                    <div class="col-12 col-lg-6 col-xl-5 d-flex flex-column gap-3">
+                                    <div class="columna-personalizacion">
                                         <section class="card" aria-labelledby="titulo-tema">
-                                            <div class="card-body p-3">
+                                            <div class="card-body">
                                                 <h2 id="titulo-tema" class="h6 fw-semibold mb-3">
                                                     <i class="bi bi-palette text-primary me-2" aria-hidden="true"></i>Tema y colores
                                                 </h2>
 
                                                 <fieldset id="selectorTema">
                                                     <legend class="visually-hidden">Tema</legend>
-                                                    <div class="d-flex flex-wrap gap-2">
+                                                    <div class="opciones-tema">
                                                         <input type="radio" class="btn-check" name="tema"
                                                             id="tema-predeterminado" value="predeterminado" checked>
                                                         <label class="btn btn-sm btn-outline-secondary" for="tema-predeterminado">Predeterminado</label>
@@ -647,7 +627,7 @@
                                                 <!-- La apariencia se puede elegir por separado del tema. -->
                                                 <fieldset id="selectorModo" class="mt-3">
                                                     <legend class="float-none w-auto h6 fw-semibold mb-2">Apariencia</legend>
-                                                    <div class="d-flex flex-wrap gap-2">
+                                                    <div class="opciones-apariencia">
                                                         <input type="radio" class="btn-check" name="modo"
                                                             id="modo-automatico" value="automatico" checked>
                                                         <label class="btn btn-sm btn-outline-secondary" for="modo-automatico">
@@ -670,60 +650,51 @@
                                         </section>
 
                                         <section class="card" aria-labelledby="titulo-organizar">
-                                            <div class="card-body p-3">
+                                            <div class="card-body">
                                                 <h2 id="titulo-organizar" class="h6 fw-semibold mb-2">
                                                     <i class="bi bi-grid-3x3-gap text-primary me-2" aria-hidden="true"></i>Organizar mi planificador
                                                 </h2>
                                                 <p id="ayudaOrganizacion" class="small text-body-secondary mb-3">
-                                                    Arrastra las secciones desde los puntos o usa las flechas para cambiar su posición.
+                                                    Al activar el modo, irás a Mi planificador. Allí puedes arrastrar las secciones desde los puntos
+                                                    o moverlas con las flechas. Guarda los cambios para conservar el orden.
                                                 </p>
 
-                                                <div class="bg-body-tertiary border rounded-3 p-2 mb-3">
-                                                    <div class="form-check form-switch mb-0">
-                                                        <input type="checkbox" class="form-check-input" role="switch" id="modoOrganizacion"
-                                                            aria-describedby="ayudaOrganizacion">
-                                                        <label for="modoOrganizacion" class="form-check-label">Modo de organización</label>
-                                                    </div>
-                                                </div>
+                                                <button type="button" id="modoOrganizacion" class="btn btn-primary mb-3"
+                                                    aria-describedby="ayudaOrganizacion">
+                                                    <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                                                    <span data-accion-organizacion>Activar modo de organización</span>
+                                                </button>
 
                                                 <!-- La visibilidad de la frase se guarda por separado en cada vista. -->
-                                                <fieldset class="mb-3">
-                                                    <legend class="h6 mb-2">Mostrar la frase en</legend>
-                                                    <div class="row g-2">
-                                                        <div class="col-12 col-sm-6">
-                                                            <div class="form-check form-switch mb-0">
-                                                                <input type="checkbox" class="form-check-input" role="switch"
-                                                                    id="mostrarFrasePlanificador" data-visibilidad-frase="planificador" checked>
-                                                                <label for="mostrarFrasePlanificador" class="form-check-label">Mi planificador</label>
-                                                            </div>
+                                                <fieldset class="mb-2">
+                                                    <legend class="float-none w-auto h6 mb-2">Mostrar la frase en</legend>
+                                                    <div class="opciones-visibilidad-frase">
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input type="checkbox" class="form-check-input" role="switch"
+                                                                id="mostrarFrasePlanificador" data-visibilidad-frase="planificador" checked>
+                                                            <label for="mostrarFrasePlanificador" class="form-check-label">Mi planificador</label>
                                                         </div>
-                                                        <div class="col-12 col-sm-6">
-                                                            <div class="form-check form-switch mb-0">
-                                                                <input type="checkbox" class="form-check-input" role="switch"
-                                                                    id="mostrarFraseMiDia" data-visibilidad-frase="mi-dia" checked>
-                                                                <label for="mostrarFraseMiDia" class="form-check-label">Mi día</label>
-                                                            </div>
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input type="checkbox" class="form-check-input" role="switch"
+                                                                id="mostrarFraseMiDia" data-visibilidad-frase="mi-dia" checked>
+                                                            <label for="mostrarFraseMiDia" class="form-check-label">Mi día</label>
                                                         </div>
-                                                        <div class="col-12 col-sm-6">
-                                                            <div class="form-check form-switch mb-0">
-                                                                <input type="checkbox" class="form-check-input" role="switch"
-                                                                    id="mostrarFraseCalendario" data-visibilidad-frase="calendario" checked>
-                                                                <label for="mostrarFraseCalendario" class="form-check-label">Calendario</label>
-                                                            </div>
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input type="checkbox" class="form-check-input" role="switch"
+                                                                id="mostrarFraseCalendario" data-visibilidad-frase="calendario" checked>
+                                                            <label for="mostrarFraseCalendario" class="form-check-label">Calendario</label>
                                                         </div>
-                                                        <div class="col-12 col-sm-6">
-                                                            <div class="form-check form-switch mb-0">
-                                                                <input type="checkbox" class="form-check-input" role="switch"
-                                                                    id="mostrarFraseTodas" data-visibilidad-frase="todas" checked>
-                                                                <label for="mostrarFraseTodas" class="form-check-label">Todas mis tareas</label>
-                                                            </div>
+                                                        <div class="form-check form-switch mb-0">
+                                                            <input type="checkbox" class="form-check-input" role="switch"
+                                                                id="mostrarFraseTodas" data-visibilidad-frase="todas" checked>
+                                                            <label for="mostrarFraseTodas" class="form-check-label">Todas mis tareas</label>
                                                         </div>
                                                     </div>
                                                 </fieldset>
 
                                                 <p id="estadoVisibilidadFrase" class="small mb-2 visually-hidden" role="status"></p>
                                                 <p id="estadoOrganizacion" class="small mb-2 visually-hidden" role="status"></p>
-                                                <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3">
+                                                <div class="acciones-personalizacion">
                                                     <button type="button" id="btnRestablecerOrden" class="btn btn-outline-secondary" disabled>
                                                         Restablecer orden
                                                     </button>
@@ -748,7 +719,7 @@
 
     <!-- ///// MODO DE ORGANIZACIÓN DISPONIBLE DESDE TODAS LAS VISTAS ///// -->
     <aside id="barraModoOrganizacion" class="fixed-bottom d-none" aria-label="Modo de organización">
-        <div class="container bg-body border rounded-top shadow-sm py-2">
+        <div class="interior-barra-organizacion">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="small">
                     <span class="fw-semibold"><i class="bi bi-grip-vertical me-1" aria-hidden="true"></i>Modo de organización activo</span>
@@ -797,20 +768,20 @@
     <!-- ///// TABLA COMPARTIDA POR LAS VISTAS DE TAREAS ///// -->
     <template id="plantillaListaTareas">
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0" aria-label="Lista de tareas">
-                <thead class="fs-6">
-                    <tr>
-                        <th scope="col" class="bg-transparent"><span class="visually-hidden">Estado</span></th>
-                        <th scope="col" class="bg-transparent fw-normal w-25 text-nowrap">Tarea</th>
-                        <th scope="col" class="bg-transparent fw-normal w-25 text-nowrap">Descripción</th>
-                        <th scope="col" class="bg-transparent fw-normal text-nowrap" data-columna-fecha>Fecha</th>
-                        <th scope="col" class="bg-transparent fw-normal text-nowrap" data-columna-hora>Hora</th>
-                        <th scope="col" class="bg-transparent fw-normal text-nowrap">Categoría</th>
-                        <th scope="col" class="bg-transparent fw-normal text-nowrap">Prioridad</th>
-                        <th scope="col" class="bg-transparent"><span class="visually-hidden">Acciones</span></th>
+            <table class="table lista-tareas tabla-tareas table-sm align-middle mb-0" role="table" aria-label="Lista de tareas">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col"><span class="visually-hidden">Estado</span></th>
+                        <th scope="col">Tarea</th>
+                        <th scope="col">Descripción</th>
+                        <th scope="col" class="text-nowrap" data-columna-fecha>Fecha</th>
+                        <th scope="col" class="text-nowrap" data-columna-hora>Hora</th>
+                        <th scope="col" class="text-nowrap">Categoría</th>
+                        <th scope="col" class="text-nowrap">Prioridad</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
                     </tr>
                 </thead>
-                <tbody class="fs-6"></tbody>
+                <tbody role="rowgroup"></tbody>
             </table>
         </div>
         <div class="bg-body-tertiary rounded-3 text-center text-body-secondary px-3 py-4" data-mensaje-lista role="status">
@@ -830,43 +801,43 @@
     <!-- ///// CONTROLES Y TABLA QUE COMPARTEN LOS DOS CALENDARIOS ///// -->
     <template id="plantillaCalendario">
         <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary px-2" data-cambiar-mes="-1"
-                aria-label="Mes anterior">
-                <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            </button>
-            <p class="fw-semibold text-center mb-0" data-mes-calendario aria-live="polite"></p>
-            <button type="button" class="btn btn-sm btn-outline-secondary px-2" data-cambiar-mes="1"
-                aria-label="Mes siguiente">
-                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </button>
+            <p class="fw-semibold mb-0" data-mes-calendario aria-live="polite"></p>
+            <div class="d-flex gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-sm" data-cambiar-mes="-1" aria-label="Mes anterior">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm" data-cambiar-mes="1" aria-label="Mes siguiente">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
         <table class="table table-sm align-middle text-center mb-2" aria-label="Días del mes">
             <thead class="small">
                 <tr>
-                    <th scope="col" class="px-0" aria-label="Lunes">Lun</th>
-                    <th scope="col" class="px-0" aria-label="Martes">Mar</th>
-                    <th scope="col" class="px-0" aria-label="Miércoles">Mié</th>
-                    <th scope="col" class="px-0" aria-label="Jueves">Jue</th>
-                    <th scope="col" class="px-0" aria-label="Viernes">Vie</th>
-                    <th scope="col" class="px-0" aria-label="Sábado">Sáb</th>
-                    <th scope="col" class="px-0" aria-label="Domingo">Dom</th>
+                    <th scope="col" class="px-0" aria-label="Lunes">L</th>
+                    <th scope="col" class="px-0" aria-label="Martes">M</th>
+                    <th scope="col" class="px-0" aria-label="Miércoles">X</th>
+                    <th scope="col" class="px-0" aria-label="Jueves">J</th>
+                    <th scope="col" class="px-0" aria-label="Viernes">V</th>
+                    <th scope="col" class="px-0" aria-label="Sábado">S</th>
+                    <th scope="col" class="px-0" aria-label="Domingo">D</th>
                 </tr>
             </thead>
             <tbody data-dias-calendario></tbody>
         </table>
 
         <ul class="list-inline small mb-0" aria-label="Prioridades del calendario">
-            <li class="list-inline-item"><span class="d-inline-block rounded-circle bg-danger p-1 me-1" aria-hidden="true"></span>Alta</li>
-            <li class="list-inline-item"><span class="d-inline-block rounded-circle bg-warning p-1 me-1" aria-hidden="true"></span>Media</li>
-            <li class="list-inline-item"><span class="d-inline-block rounded-circle bg-success p-1 me-1" aria-hidden="true"></span>Baja</li>
+            <li class="list-inline-item"><span class="punto-prioridad me-1" data-prioridad="alta" aria-hidden="true"></span>Alta</li>
+            <li class="list-inline-item"><span class="punto-prioridad me-1" data-prioridad="media" aria-hidden="true"></span>Media</li>
+            <li class="list-inline-item"><span class="punto-prioridad me-1" data-prioridad="baja" aria-hidden="true"></span>Baja</li>
         </ul>
 
     </template>
 
     <!-- ///// FRASE COMPARTIDA POR LAS VISTAS ///// -->
     <template id="plantillaFrasePlanificador">
-        <figure class="card mb-0" aria-label="Frase del planificador">
+        <figure class="card tarjeta-frase mb-0" aria-label="Frase del planificador">
             <div class="card-body d-flex align-items-center gap-3">
                 <i class="bi bi-chat-square-quote fs-3 text-body-secondary flex-shrink-0" aria-hidden="true"></i>
                 <blockquote class="mb-0 flex-grow-1 text-body-secondary fst-italic text-break">
