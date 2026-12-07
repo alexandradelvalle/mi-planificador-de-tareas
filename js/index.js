@@ -6,15 +6,15 @@ const tituloInput = document.querySelector('#tituloTarea');
 const notasInput = document.querySelector('#notasTarea');
 const fechaInput = document.querySelector('#fechaTarea');
 const horaInput = document.querySelector('#horaTarea');
-const categoriaSelect = document.querySelector('#categoriaTarea');
-const prioridadSelect = document.querySelector('#prioridadTarea');
+const grupoCategoriaTarea = document.querySelector('#categoriaTarea');
+const grupoPrioridadTarea = document.querySelector('#prioridadTarea');
 const camposFormularioTarea = {
     titulo: tituloInput,
     notas: notasInput,
     fecha: fechaInput,
     hora: horaInput,
-    categoria: categoriaSelect,
-    prioridad: prioridadSelect
+    categoria: grupoCategoriaTarea,
+    prioridad: grupoPrioridadTarea
 };
 const alertaFormulario = document.querySelector('#alertaFormulario');
 const listaErrores = document.querySelector('#listaErrores');
@@ -44,7 +44,13 @@ const contadorNotas = document.querySelector('#contadorNotas');
 const navegacionPestanas = document.querySelector('#vistas-tab');
 const menuLateral = document.querySelector('#menuLateral');
 const vistaMovil = window.matchMedia('(max-width: 767.98px)');
-const btnCerrarMenuLateral = menuLateral.querySelector('[data-bs-toggle="collapse"]');
+const btnMenuInterior = document.querySelector('#btnMenuInterior');
+const btnAbrirMenuLateral = document.querySelector('#btnMenuLateral');
+const fondoMenuLateral = document.querySelector('#fondoMenuLateral');
+const areaPlanificador = document.querySelector('#areaPlanificador');
+const barraOrganizacion = document.querySelector('#barraModoOrganizacion');
+const tituloVista = document.querySelector('#tituloVista');
+let enfocarVistaAlCerrarMenu = false;
 const avisoTareasGuardadas = document.querySelector('#avisoTareasGuardadas');
 const botonesFiltroPlanificador = new Map([
     ['todas', document.querySelector('#btnTodas')],
@@ -52,9 +58,9 @@ const botonesFiltroPlanificador = new Map([
     ['COMPLETADA', document.querySelector('#btnCompletadas')]
 ]);
 
-// Colores de la paleta del planificador.
-const COLOR_PRINCIPAL = '#946580';
-const COLOR_TEXTO = '#57354D';
+// Los avisos usan la misma paleta que la interfaz.
+const COLOR_PRINCIPAL = 'var(--color-boton, #70526b)';
+const COLOR_TEXTO = 'var(--color-texto, #2f2a38)';
 
 
 // ---------- TAREAS DE EJEMPLO ----------
@@ -142,13 +148,20 @@ function obtenerTareas() {
 
 function obtenerDatosFormularioTarea() {
     return Object.fromEntries(Object.entries(camposFormularioTarea).map(function ([nombre, campo]) {
-        return [nombre, campo.value];
+        const valor = campo.matches('fieldset') ? (campo.querySelector('input:checked')?.value ?? '') : campo.value;
+        return [nombre, valor];
     }));
 }
 
 function cargarDatosFormularioTarea(datos) {
     Object.entries(camposFormularioTarea).forEach(function ([nombre, campo]) {
-        campo.value = datos[nombre];
+        if (campo.matches('fieldset')) {
+            campo.querySelectorAll('input[type="radio"]').forEach(function (opcion) {
+                opcion.checked = opcion.value === datos[nombre];
+            });
+        } else {
+            campo.value = datos[nombre];
+        }
     });
     actualizarContadoresTarea();
 }
@@ -250,14 +263,14 @@ function validarFormularioTarea(data, tareaOriginal) {
 
     if (data.categoria === '') {
         errores.push({
-            idCampo: categoriaSelect.id,
+            idCampo: grupoCategoriaTarea.id,
             mensaje: 'Elige una categoría'
         });
     }
 
     if (data.prioridad === '') {
         errores.push({
-            idCampo: prioridadSelect.id,
+            idCampo: grupoPrioridadTarea.id,
             mensaje: 'Elige una prioridad'
         });
     }
@@ -277,6 +290,7 @@ function formularioVacio(data) {
 
 // ---------- ALERTAS (SWEETALERT2) ----------
 
+// El formulario decide a qué campo vuelve el foco al cerrar el aviso.
 function mostrarAlertaValidacion(contenido) {
     return Swal.fire({
         icon: 'warning',
@@ -320,7 +334,7 @@ function alertaCamposIncompletos(errores) {
     return mostrarAlertaValidacion({
         title: 'Revisa los datos de la tarea',
         html: '<p class="mb-2">Corrige estos campos para guardar la tarea.</p>' +
-            '<ul style="text-align:left; display:inline-block; margin:0;">' + items + '</ul>'
+            '<ul class="lista-errores-alerta mb-0">' + items + '</ul>'
     });
 }
 
@@ -357,6 +371,12 @@ function marcarCamposInvalidos(errores) {
 function limpiarMarcaCampo(campo) {
     campo.classList.remove('is-invalid');
     campo.removeAttribute('aria-invalid');
+}
+
+function enfocarCampoInvalido(idCampo) {
+    const campo = document.getElementById(idCampo);
+    const destino = campo.querySelector('input[type="radio"]') || campo;
+    destino.focus();
 }
 
 // Quitar las marcas de error anteriores.
@@ -398,26 +418,7 @@ function formatearFecha(fechaISO) {
         partes[0];
 }
 
-// Colores de las etiquetas según la opción seleccionada.
-const COLOR_CATEGORIA = {
-    trabajo: 'bg-primary-subtle text-primary-emphasis',
-    personal: 'bg-secondary-subtle text-secondary-emphasis',
-    estudio: 'bg-info-subtle text-info-emphasis',
-    salud: 'bg-success-subtle text-success-emphasis',
-    ocio: 'bg-warning-subtle text-warning-emphasis'
-};
-
-const COLOR_PRIORIDAD = {
-    alta: 'bg-danger-subtle text-danger-emphasis',
-    media: 'bg-warning-subtle text-warning-emphasis',
-    baja: 'bg-success-subtle text-success-emphasis'
-};
-
-const COLOR_PUNTO_PRIORIDAD = {
-    alta: 'bg-danger',
-    media: 'bg-warning',
-    baja: 'bg-success'
-};
+const NIVELES_PRIORIDAD = ['alta', 'media', 'baja'];
 
 
 // Poner la primera letra en mayúscula.
@@ -439,6 +440,17 @@ function escapeHTML(texto) {
 }
 
 
+// Mantener un checkbox nativo y ampliar su zona de pulsación con la etiqueta.
+function crearControlEstadoTarea(tarea, idCheckbox, titulo) {
+    const completada = tarea.status === 'COMPLETADA';
+    return `
+        <label class="control-estado-tarea">
+            <input class="form-check-input" type="checkbox" id="${idCheckbox}" data-id="${tarea.id}"
+                ${completada ? 'checked' : ''}
+                aria-label="${completada ? 'Marcar como pendiente' : 'Completar'} ${titulo}">
+        </label>`;
+}
+
 // Crear una fila de la tabla para cada tarea.
 function crearFilaTarea(tarea, prefijoCheckbox) {
 
@@ -450,8 +462,9 @@ function crearFilaTarea(tarea, prefijoCheckbox) {
 
     const completada = tarea.status === 'COMPLETADA';
 
-    const celdaNotas = tarea.notas.trim() === ''
-        ? '<span class="text-body-secondary">—</span>'
+    const sinNotas = tarea.notas.trim() === '';
+    const celdaNotas = sinNotas
+        ? '—'
         : '<span class="d-block text-break">' + notas + '</span>';
 
     const celdaHora = tarea.hora === ''
@@ -460,69 +473,61 @@ function crearFilaTarea(tarea, prefijoCheckbox) {
         '<time datetime="' + tarea.hora + '">' + tarea.hora + '</time>';
 
     return '' +
-        '<tr data-task-id="' + tarea.id + '" class="' +
-        (completada ? 'table-active text-body-secondary opacity-75' : '') +
+        '<tr role="row" data-task-id="' + tarea.id + '" data-prioridad="' + tarea.prioridad + '" class="' +
+        (completada ? 'tarea-completada' : '') +
         '">' +
 
-        // Checkbox original para completar o descompletar.
-        '<td class="text-center px-2">' +
-        '<input class="form-check-input mt-0" type="checkbox" ' +
-        (completada ? 'checked ' : '') +
-        'id="' + idCheckbox + '" ' +
-        'data-id="' + tarea.id + '" ' +
-        'aria-label="' + (completada ? 'Marcar como pendiente ' : 'Completar ') + titulo + '">' +
+        // Checkbox para completar o volver a dejar pendiente.
+        '<td role="cell" class="tarea-estado">' +
+        crearControlEstadoTarea(tarea, idCheckbox, titulo) +
         '</td>' +
 
         // Nombre de la tarea.
-        '<td class="text-start">' +
+        '<td role="cell" class="tarea-nombre">' +
         '<label for="' + idCheckbox +
-        '" class="d-block text-break mb-0 fw-normal ' +
-        (completada ? 'text-decoration-line-through' : '') +
-        '" title="' + titulo + '">' +
+        '" class="tarea-titulo mb-0" title="' + titulo + '">' +
         titulo +
         '</label>' +
         '</td>' +
 
         // Descripción.
-        '<td class="text-start">' + celdaNotas + '</td>' +
+        '<td role="cell" class="tarea-descripcion' + (sinNotas ? ' descripcion-vacia' : '') + '">' + celdaNotas + '</td>' +
 
         // Fecha.
-        '<td class="text-start text-nowrap">' +
+        '<td role="cell" class="tarea-fecha">' +
         '<i class="bi bi-calendar-event me-1 text-body-secondary" aria-hidden="true"></i>' +
         '<time datetime="' + fecha + '">' + fechaVisible + '</time>' +
         '</td>' +
 
         // Hora.
-        '<td class="text-start text-nowrap">' + celdaHora + '</td>' +
+        '<td role="cell" class="tarea-hora">' + celdaHora + '</td>' +
 
         // Categoría.
-        '<td class="text-start">' +
-        '<span class="badge rounded-pill fw-normal ' +
-        COLOR_CATEGORIA[tarea.categoria] + '">' +
+        '<td role="cell" class="tarea-categoria">' +
+        '<span class="badge etiqueta" data-categoria="' + tarea.categoria + '">' +
         capitalizar(tarea.categoria) +
         '</span>' +
         '</td>' +
 
         // Prioridad.
-        '<td class="text-start">' +
-        '<span class="badge rounded-pill fw-normal ' +
-        COLOR_PRIORIDAD[tarea.prioridad] + '">' +
+        '<td role="cell" class="tarea-prioridad">' +
+        '<span class="badge etiqueta etiqueta-prioridad">' +
         capitalizar(tarea.prioridad) +
         '</span>' +
         '</td>' +
 
         // Acciones: editar y eliminar.
-        '<td>' +
+        '<td role="cell" class="tarea-acciones">' +
         '<div class="d-flex justify-content-center gap-1">' +
 
         '<button type="button" class="btn btn-sm text-body-secondary px-2 py-1 edit-button" ' +
-        'aria-label="Editar tarea">' +
-        '<i class="bi bi-pencil"></i>' +
+        'aria-label="Editar ' + titulo + '" title="Editar tarea">' +
+        '<i class="bi bi-pencil" aria-hidden="true"></i>' +
         '</button>' +
 
         '<button type="button" class="btn btn-sm text-body-secondary px-2 py-1 delete-button" ' +
-        'aria-label="Eliminar tarea">' +
-        '<i class="bi bi-trash"></i>' +
+        'aria-label="Eliminar ' + titulo + '" title="Eliminar tarea">' +
+        '<i class="bi bi-trash" aria-hidden="true"></i>' +
         '</button>' +
 
         '</div>' +
@@ -557,11 +562,9 @@ const camposFiltrosTodasTareas = {
 };
 
 // Los filtros ofrecen las mismas categorías y prioridades que el formulario.
-[[categoriaSelect, filtrarCategoriaTarea], [prioridadSelect, filtrarPrioridadTarea]].forEach(function ([origen, filtro]) {
-    Array.from(origen.options).forEach(function (opcion) {
-        if (opcion.value !== '') {
-            filtro.append(opcion.cloneNode(true));
-        }
+[[grupoCategoriaTarea, filtrarCategoriaTarea], [grupoPrioridadTarea, filtrarPrioridadTarea]].forEach(function ([grupo, filtro]) {
+    grupo.querySelectorAll('input[type="radio"]').forEach(function (opcion) {
+        filtro.add(new Option(opcion.labels[0].textContent.trim(), opcion.value));
     });
 });
 
@@ -662,32 +665,23 @@ function crearItemTareaDia(tarea) {
     const idCheckbox = `dia-planificador-${tarea.id}`;
 
     return `
-        <tr class="${completada ? 'table-active text-body-secondary opacity-75' : ''}">
-            <td class="text-center ps-3 pe-2">
-                <input
-                    class="form-check-input mt-0"
-                    type="checkbox"
-                    id="${idCheckbox}"
-                    data-id="${tarea.id}"
-                    ${completada ? 'checked' : ''}
-                    aria-label="${completada ? 'Marcar como pendiente' : 'Completar'} ${titulo}"
-                >
-            </td>
-            <td class="small text-nowrap text-body-secondary px-2">
+        <tr role="row" class="${completada ? 'tarea-completada' : ''}">
+            <td role="cell" class="tarea-estado">${crearControlEstadoTarea(tarea, idCheckbox, titulo)}</td>
+            <td role="cell" class="tarea-hora px-2">
                 ${hora ? `<time datetime="${hora}">${hora}</time>` : '—'}
             </td>
-            <td>
+            <td role="cell">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="rounded-circle p-1 flex-shrink-0 ${COLOR_PUNTO_PRIORIDAD[tarea.prioridad]}">
+                    <span class="punto-prioridad" data-prioridad="${tarea.prioridad}">
                         <span class="visually-hidden">Prioridad ${capitalizar(tarea.prioridad)}</span>
                     </span>
-                    <label class="text-break mb-0 ${completada ? 'text-decoration-line-through' : ''}" for="${idCheckbox}">
+                    <label class="tarea-titulo mb-0" for="${idCheckbox}">
                         ${titulo}
                     </label>
                 </div>
             </td>
-            <td class="text-end pe-3">
-                <span class="badge rounded-pill fw-normal ${COLOR_CATEGORIA[tarea.categoria]}">
+            <td role="cell" class="text-end pe-3">
+                <span class="badge etiqueta" data-categoria="${tarea.categoria}">
                     ${capitalizar(tarea.categoria)}
                 </span>
             </td>
@@ -783,26 +777,75 @@ function restaurarPreferenciasVista() {
     }
 }
 
-// Los botones controlan varios elementos, pero reflejan si el menú está abierto.
+function actualizarEncabezadoVista(pestana = navegacionPestanas.querySelector('[aria-selected="true"]')) {
+    tituloVista.textContent = pestana.textContent.trim();
+}
+
+// Al alternar el menú, Bootstrap también recoge la hamburguesa y el espaciador.
 function actualizarEstadoMenuLateral() {
     const abierto = menuLateral.classList.contains('show');
-    document.querySelectorAll('[aria-controls~="menuLateral"]').forEach(function (boton) {
+    const superpuesto = abierto && vistaMovil.matches;
+    document.body.classList.toggle('menu-movil-abierto', superpuesto);
+    areaPlanificador.inert = superpuesto;
+    barraOrganizacion.inert = superpuesto;
+    const etiqueta = abierto ? 'Cerrar menú' : 'Abrir menú';
+    btnMenuInterior.setAttribute('aria-label', etiqueta);
+    btnMenuInterior.title = etiqueta;
+    [btnMenuInterior, btnAbrirMenuLateral].forEach(function (boton) {
         boton.setAttribute('aria-expanded', abierto);
     });
 }
 
-menuLateral.addEventListener('shown.bs.collapse', actualizarEstadoMenuLateral);
-menuLateral.addEventListener('hidden.bs.collapse', actualizarEstadoMenuLateral);
+// Marcar el destino desde el inicio de la transición para animar la barra móvil.
+menuLateral.addEventListener('show.bs.collapse', function () {
+    menuLateral.classList.add('menu-desplegado');
+});
+
+menuLateral.addEventListener('hide.bs.collapse', function () {
+    menuLateral.classList.remove('menu-desplegado');
+});
+
+menuLateral.addEventListener('shown.bs.collapse', function () {
+    actualizarEstadoMenuLateral();
+    const destino = vistaMovil.matches ? navegacionPestanas.querySelector('[aria-selected="true"]') : btnMenuInterior;
+    destino?.focus({ preventScroll: true });
+});
+
+menuLateral.addEventListener('hidden.bs.collapse', function () {
+    actualizarEstadoMenuLateral();
+    const control = vistaMovil.matches ? btnMenuInterior : btnAbrirMenuLateral;
+    const foco = enfocarVistaAlCerrarMenu ? document.querySelector('#vistas-contenido .tab-pane.active') : control;
+    foco?.focus({ preventScroll: true });
+    enfocarVistaAlCerrarMenu = false;
+});
+
+fondoMenuLateral.addEventListener('click', function () {
+    if (menuLateral.classList.contains('show')) {
+        btnMenuInterior.click();
+    }
+});
+
+menuLateral.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && vistaMovil.matches && menuLateral.classList.contains('show')) {
+        event.preventDefault();
+        btnMenuInterior.click();
+    }
+});
+
+vistaMovil.addEventListener('change', function () {
+    actualizarEstadoMenuLateral();
+    if (vistaMovil.matches && menuLateral.classList.contains('show') && !menuLateral.contains(document.activeElement)) {
+        btnMenuInterior.focus({ preventScroll: true });
+    }
+});
 
 function cerrarMenuAlCambiarVista() {
     if (!vistaMovil.matches || !menuLateral.classList.contains('show')) {
         return;
     }
 
-    menuLateral.addEventListener('hidden.bs.collapse', function () {
-        document.querySelector('#vistas-contenido .tab-pane.active')?.focus({ preventScroll: true });
-    }, { once: true });
-    btnCerrarMenuLateral.click();
+    enfocarVistaAlCerrarMenu = true;
+    btnMenuInterior.click();
 }
 
 // Un toque en la pestaña actual también cierra el menú en pantallas estrechas.
@@ -814,6 +857,7 @@ navegacionPestanas.addEventListener('click', function (event) {
 
 navegacionPestanas.addEventListener('shown.bs.tab', function (event) {
     guardarPreferenciasVista();
+    actualizarEncabezadoVista(event.target);
     cerrarMenuAlCambiarVista();
     // Actualizar el resumen al volver a una de las vistas, incluso si cambió el día.
     if (event.target.matches('#tab-planificador, #tab-midia')) {
@@ -849,28 +893,15 @@ function sePuedeProgramarDiaCalendario(ahora = new Date()) {
 function crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas) {
     const fechaISO = obtenerFechaLocal(fecha);
     const esHoy = fechaISO === obtenerFechaLocal(hoy);
-    const pasada = fecha < hoy && !esHoy;
     const seleccionada = fechaISO === fechaSeleccionada;
     const fueraDelMes = fecha.getMonth() !== mesCalendario.getMonth();
-    let estilo = fueraDelMes || pasada
-        ? 'btn-outline-secondary bg-body-tertiary text-body-secondary border-0'
-        : 'btn-outline-secondary bg-body-tertiary text-body border-0';
-
-    if (seleccionada) {
-        estilo = 'bg-primary-subtle border-primary text-primary-emphasis fw-semibold';
-    } else if (esHoy) {
-        estilo = 'btn-outline-primary fw-semibold';
-    }
 
     // Mostrar un punto por cada prioridad distinta y anunciar las prioridades junto con la fecha.
-    const niveles = Object.keys(COLOR_PUNTO_PRIORIDAD).filter(function (prioridad) {
+    const niveles = NIVELES_PRIORIDAD.filter(function (prioridad) {
         return tareas.some(function (tarea) { return tarea.prioridad === prioridad; });
     });
-    const colores = niveles.length > 0
-        ? niveles.map(function (nivel) { return COLOR_PUNTO_PRIORIDAD[nivel]; })
-        : ['bg-transparent'];
-    const puntos = colores.map(function (color) {
-        return `<span class="d-inline-block rounded-circle p-1 ${color}"></span>`;
+    const puntos = niveles.map(function (nivel) {
+        return `<span class="punto-prioridad" data-prioridad="${nivel}"></span>`;
     }).join('');
 
     let etiqueta = formatoDiaCalendario.format(fecha);
@@ -883,11 +914,12 @@ function crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas) {
 
     return `
         <td class="p-0">
-            <button type="button" class="btn btn-sm w-100 px-0 ${estilo}" data-fecha="${fechaISO}"
+            <button type="button" class="btn dia-calendario" data-fecha="${fechaISO}"
+                data-fuera-mes="${fueraDelMes}"
                 aria-label="${etiqueta}" aria-pressed="${seleccionada}"
                 ${esHoy ? 'aria-current="date"' : ''}>
-                ${fecha.getDate()}
-                <span class="d-flex justify-content-center gap-1 mt-1" aria-hidden="true">${puntos}</span>
+                <span class="numero-calendario" aria-hidden="true">${fecha.getDate()}</span>
+                <span class="puntos-calendario" aria-hidden="true">${puntos}</span>
             </button>
         </td>`;
 }
@@ -1017,7 +1049,6 @@ async function confirmarEliminacionTarea(taskId) {
         confirmButtonText: 'Sí, eliminar',
         cancelButtonText: 'Cancelar',
         confirmButtonColor: COLOR_PRINCIPAL,
-        cancelButtonColor: '#8a8a8a',
         iconColor: COLOR_PRINCIPAL,
         color: COLOR_TEXTO,
         reverseButtons: true
@@ -1264,7 +1295,7 @@ formTarea.addEventListener('submit', async function (event) {
 
         if (enModal) {
             mostrarErroresEnModal(errores);
-            document.getElementById(errores[0].idCampo).focus();
+            enfocarCampoInvalido(errores[0].idCampo);
             return;
         }
 
@@ -1273,7 +1304,7 @@ formTarea.addEventListener('submit', async function (event) {
             : alertaCamposIncompletos(errores);
 
         alerta.then(function () {
-            document.getElementById(errores[0].idCampo).focus();
+            enfocarCampoInvalido(errores[0].idCampo);
         });
 
         return;
@@ -1329,7 +1360,7 @@ formTarea.addEventListener('submit', async function (event) {
 // ---------- LIMPIAR ERRORES DEL FORMULARIO ----------
 
 function quitarErrorDelCampo(event) {
-    const campo = event.target;
+    const campo = event.target.closest('.grupo-opciones-tarea') || event.target;
     limpiarMarcaCampo(campo);
     listaErrores.querySelector(`[data-campo="${campo.id}"]`)?.remove();
     if (listaErrores.childElementCount === 0) {
@@ -1337,7 +1368,7 @@ function quitarErrorDelCampo(event) {
     }
 }
 
-// Los campos del formulario notifican los cambios con el mismo evento.
+// Los campos de texto, fecha y opciones notifican sus cambios con el mismo evento.
 formTarea.addEventListener('input', quitarErrorDelCampo);
 
 
@@ -1345,6 +1376,7 @@ formTarea.addEventListener('input', quitarErrorDelCampo);
 
 actualizarEstadoMenuLateral();
 restaurarPreferenciasVista();
+actualizarEncabezadoVista();
 const estadoTareas = recargarTareasGuardadas();
 if (estadoTareas.primerUso) {
     taskManager.inicializarEjemplos().then(renderAplicacion).catch(function (error) {

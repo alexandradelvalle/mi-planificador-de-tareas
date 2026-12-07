@@ -52,7 +52,7 @@ La idea parte de una premisa: cada persona tiene sus propios gustos, prioridades
 - Persistencia local de tareas, pestaña activa, filtros y ajustes de personalización. Las tareas de ejemplo se cargan en el primer uso. Al detectar datos de tareas ilegibles, se muestran los registros válidos y se conservan los originales.
 - Perfil visual con nombre de hasta 20 caracteres y foto PNG o JPG de hasta 5 MB. Los cambios del perfil se reflejan en el encabezado.
 - Frase escrita por la persona o aleatoria mediante Positive API. Su visibilidad se controla desde **Personalizar mi espacio**.
-- Apariencia clara, oscura o automática mediante Bootstrap. La selección de tema se conserva para las paletas de CSS de la siguiente fase.
+- Diseño adaptable en las cinco pestañas, con cinco paletas de color y apariencia clara, oscura o automática. El tema y la apariencia se guardan en el navegador.
 - Modo de organización para mover las secciones del inicio mediante arrastre o flechas. Si hay un orden pendiente al salir, se puede guardar, descartar o seguir organizando.
 
 ### Organización de las tareas
@@ -63,7 +63,6 @@ La idea parte de una premisa: cada persona tiene sus propios gustos, prioridades
 
 ### Funcionalidades previstas
 
-- Aplicación de las paletas de tema y los estilos visuales con CSS3.
 - Desarrollo del backend y conexión con una base de datos SQL.
 
 ## 💻 Tecnologías
@@ -114,11 +113,11 @@ mi-planificador-de-tareas/
 
 3. Abre `index.html` en el navegador para visualizar la aplicación.
 
-Bootstrap, Bootstrap Icons y SweetAlert2 se cargan desde un CDN. La opción de obtener una frase aleatoria también requiere conexión a internet.
+Bootstrap, Bootstrap Icons, SweetAlert2 y la tipografía Inter se cargan desde servicios externos. La opción de obtener una frase aleatoria también requiere conexión a internet.
 
 ## 📌 Estado del proyecto
 
-El planificador ya incluye la gestión de tareas, las vistas de calendario y día, y la personalización local. La siguiente fase se dedica a las paletas y los estilos de la interfaz.
+El planificador incluye la gestión de tareas, las vistas de calendario y día y la personalización local. La interfaz se adapta a pantallas de escritorio y móviles y aplica el tema y la apariencia elegidos en todas las vistas.
 
 Proyecto académico en desarrollo progresivo durante un bootcamp Full Stack.
 

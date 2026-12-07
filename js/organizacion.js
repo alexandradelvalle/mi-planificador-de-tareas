@@ -6,7 +6,8 @@
     const contenidoVistas = document.querySelector('#vistas-contenido');
     const pestanaPlanificador = document.querySelector('#tab-planificador');
     const vistaPlanificador = document.querySelector('#vistaPlanificador');
-    const interruptorModo = document.querySelector('#modoOrganizacion');
+    const btnModoOrganizacion = document.querySelector('#modoOrganizacion');
+    const accionOrganizacion = btnModoOrganizacion.querySelector('[data-accion-organizacion]');
     const interruptoresFrase = document.querySelectorAll('[data-visibilidad-frase]');
     const btnRestablecer = document.querySelector('#btnRestablecerOrden');
     const btnDesactivar = document.querySelector('#btnDesactivarOrganizacion');
@@ -73,7 +74,9 @@
     }
 
     function actualizarControles(mensaje = '', color = 'text-body-secondary') {
-        interruptorModo.checked = modoActivo;
+        accionOrganizacion.textContent = modoActivo ? 'Desactivar modo de organización' : 'Activar modo de organización';
+        btnModoOrganizacion.classList.toggle('btn-primary', !modoActivo);
+        btnModoOrganizacion.classList.toggle('btn-outline-secondary', modoActivo);
         fila.classList.toggle('pt-3', modoActivo);
         barraModo.classList.toggle('d-none', !modoActivo);
         document.body.classList.toggle('pb-5', modoActivo);
@@ -310,7 +313,6 @@
     }
 
     async function desactivarModo(origen) {
-        interruptorModo.checked = modoActivo;
         let mensaje = '';
         let color = 'text-body-secondary';
         if (hayCambiosDeOrden()) {
@@ -347,15 +349,16 @@
         destino?.focus({ preventScroll: true });
     }
 
-    interruptorModo.addEventListener('change', function () {
-        if (interruptorModo.checked) {
-            cambiarModo(true);
-            // Abrir la pestaña por el flujo habitual para conservar la vista seleccionada.
-            pestanaPlanificador.addEventListener('shown.bs.tab', enfocarControlesOrganizacion, { once: true });
-            bootstrap.Tab.getOrCreateInstance(pestanaPlanificador).show();
-        } else {
-            desactivarModo(interruptorModo);
+    btnModoOrganizacion.addEventListener('click', function () {
+        if (modoActivo) {
+            desactivarModo(btnModoOrganizacion);
+            return;
         }
+
+        cambiarModo(true);
+        // Abrir la pestaña por el flujo habitual para conservar la vista seleccionada.
+        pestanaPlanificador.addEventListener('shown.bs.tab', enfocarControlesOrganizacion, { once: true });
+        bootstrap.Tab.getOrCreateInstance(pestanaPlanificador).show();
     });
 
     btnDesactivar.addEventListener('click', function () {
