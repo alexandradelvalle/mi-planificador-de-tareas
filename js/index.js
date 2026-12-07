@@ -86,6 +86,7 @@ const tareasIniciales = [
 // ---------- INSTANCIA DE TASKMANAGER ----------
 
 const taskManager = new TaskManager(5, tareasIniciales);
+taskManager.load();
 
 
 // ---------- OBTENER LAS TAREAS ----------
@@ -139,6 +140,38 @@ notasInput.addEventListener('input', function () {
 });
 
 
+// ---------- RESTRICCIONES DE FECHA Y HORA ----------
+
+function obtenerFechaLocal() {
+    const ahora = new Date();
+    const anio = ahora.getFullYear();
+    const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+    const dia = String(ahora.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function obtenerHoraLocal() {
+    const ahora = new Date();
+    const horas = String(ahora.getHours()).padStart(2, '0');
+    const minutos = String(ahora.getMinutes()).padStart(2, '0');
+    return `${horas}:${minutos}`;
+}
+
+function configurarRestriccionesFechaHora(fechaCampo) {
+    // Impedir seleccionar fechas anteriores al día actual.
+    fechaCampo.min = obtenerFechaLocal();
+}
+
+function horaEsAnterior(fecha, hora) {
+    // Solo validar la hora cuando la tarea está programada para hoy.
+    return fecha === obtenerFechaLocal() &&
+        hora !== '' &&
+        hora < obtenerHoraLocal();
+}
+
+configurarRestriccionesFechaHora(fechaInput);
+
+
 // ---------- VALIDAR DATOS DEL FORMULARIO ----------
 
 function validFormFieldInput(data) {
@@ -156,6 +189,13 @@ function validFormFieldInput(data) {
         errores.push({
             idCampo: 'fechaTarea',
             mensaje: 'Selecciona una fecha'
+        });
+    }
+
+    if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
+        errores.push({
+            idCampo: 'horaTarea',
+            mensaje: 'No puedes seleccionar una hora anterior a la actual'
         });
     }
 
@@ -204,6 +244,23 @@ function alertaFormularioVacio() {
 
 
 function alertaCamposIncompletos(errores) {
+
+    // Si el único error es una hora anterior, mostrar un mensaje específico.
+    const soloErrorDeHora = errores.length === 1 &&
+        errores[0].idCampo === 'horaTarea';
+
+    if (soloErrorDeHora) {
+        return Swal.fire({
+            icon: 'warning',
+            title: 'Hora no válida',
+            text: errores[0].mensaje,
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: COLOR_PRINCIPAL,
+            iconColor: COLOR_PRINCIPAL,
+            color: COLOR_TEXTO,
+            returnFocus: false
+        });
+    }
 
     const items = errores.map(function (error) {
         return '<li>' + error.mensaje + '</li>';
@@ -256,21 +313,6 @@ function alertaTareaEliminada() {
     });
 }
 
-
-function alertaTareaActualizada() {
-
-    Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: 'Tarea actualizada',
-        showConfirmButton: false,
-        timer: 2500,
-        timerProgressBar: true,
-        iconColor: COLOR_PRINCIPAL,
-        color: COLOR_TEXTO
-    });
-}
 
 
 // Marcar en rojo los campos que contienen errores.
@@ -650,6 +692,7 @@ async function editarTarea(taskId) {
                     type="date"
                     class="form-control"
                     value="${escapeHTML(task.dueDate)}"
+                    min="${obtenerFechaLocal()}"
                 >
 
                 <label for="editarHora" class="form-label mt-3">
@@ -690,6 +733,10 @@ async function editarTarea(taskId) {
         didOpen: function () {
             document.querySelector('#editarCategoria').value = task.categoria;
             document.querySelector('#editarPrioridad').value = task.prioridad;
+
+            const fechaEditar = document.querySelector('#editarFecha');
+            const horaEditar = document.querySelector('#editarHora');
+            configurarRestriccionesFechaHora(fechaEditar);
         },
 
         preConfirm: function () {
@@ -719,6 +766,10 @@ async function editarTarea(taskId) {
 
             if (data.prioridad === '') {
                 errores.push('Selecciona una prioridad.');
+            }
+
+            if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
+                errores.push('No puedes seleccionar una hora anterior a la actual.');
             }
 
             if (errores.length > 0) {
@@ -772,6 +823,34 @@ function alertaTareaActualizada() {
 }
 
 
+// ---------- CONFIRMAR ELIMINACIÓN DE UNA TAREA ----------
+
+async function confirmarEliminacionTarea(taskId) {
+    const resultado = await Swal.fire({
+        icon: 'warning',
+        title: '¿Eliminar esta tarea?',
+        text: 'Esta acción no se puede deshacer.',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: COLOR_PRINCIPAL,
+        cancelButtonColor: '#8a8a8a',
+        iconColor: COLOR_PRINCIPAL,
+        color: COLOR_TEXTO,
+        reverseButtons: true
+    });
+
+    if (!resultado.isConfirmed) {
+        return;
+    }
+
+    taskManager.deleteTask(taskId);
+    taskManager.save();
+    renderAplicacion();
+    alertaTareaEliminada();
+}
+
+
 // ---------- EVENTOS DE LA LISTA DE TAREAS ----------
 
 // Un único EventListener gestiona las acciones de edición y eliminación.
@@ -814,13 +893,7 @@ listaTareas.addEventListener('click', function (event) {
 
     // Eliminar la tarea seleccionada.
     if (botonEliminar) {
-
-        taskManager.deleteTask(taskId);
-        taskManager.save();
-
-        renderAplicacion();
-
-        alertaTareaEliminada();
+        confirmarEliminacionTarea(taskId);
     }
 });
 
