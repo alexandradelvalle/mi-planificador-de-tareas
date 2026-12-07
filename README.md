@@ -34,28 +34,26 @@ La idea parte de una premisa: cada persona tiene sus propios gustos, prioridades
 
 | Sección | Descripción |
 |---|---|
-| 🗂️ **Menú lateral** | Menú colapsable que funciona como filtro de vistas: Mi planificador, Mi día, Calendario, Todas mis tareas y Personalizar mi espacio |
-| 💬 **Frase del planificador** | Frase motivacional propia o aleatoria, configurable desde el menú |
-| 📅 **Calendario** | Resumen mensual de tareas con indicadores de prioridad |
-| ✅ **To-do-list del día** | Checklist de las tareas de hoy con hora, prioridad y categoría |
-| ➕ **Agregar tarea** | Título, notas, fecha, hora, categoría y prioridad |
-| 📋 **Lista de tareas** | Todas las tareas con filtros (todas, pendientes y completadas), edición y eliminación |
-| 🎨 **Personalización** | Temas y colores, nombre de usuario, avatar y orden de las secciones |
+| 🗂️ **Menú lateral** | Acceso a Mi planificador, Mi día, Calendario, Todas mis tareas y Personalizar mi espacio |
+| 💬 **Frase del planificador** | Frase propia o aleatoria, con visibilidad configurable por pestaña |
+| 📅 **Calendario** | Vista mensual con indicadores de prioridad y lista de tareas del día seleccionado en la pestaña Calendario |
+| ✅ **To-do-list del día** | Tareas de hoy con hora, prioridad, categoría y progreso de las completadas |
+| ➕ **Agregar y editar tareas** | Formulario compartido para título, notas, fecha, hora, categoría y prioridad |
+| 📋 **Lista de tareas** | Tareas ordenadas por fecha y hora, con filtros y acciones de edición y eliminación |
+| 🎨 **Personalización** | Nombre de usuario, foto, frase, selección de tema, apariencia y orden de las secciones |
 
 ### Implementadas
 
-- Registro de tareas con título, notas, fecha, hora, categoría y prioridad.
-- Visualización dinámica de las tareas.
-- Edición y eliminación de tareas.
-- Confirmación antes de eliminar una tarea.
-- Validación de los campos del formulario.
-- Validación para evitar seleccionar fechas anteriores al día actual y horas pasadas cuando la tarea corresponde al día actual.
-- Cambio del estado de las tareas mediante un checkbox.
-- Sincronización del estado entre la lista general y la To-do-list del día.
-- Filtros para visualizar todas las tareas, las pendientes y las completadas.
-- Persistencia de las tareas en el navegador mediante `localStorage`.
-- Recuperación de la información guardada al volver a abrir la aplicación.
-- Carga de tareas de ejemplo cuando no existen datos guardados.
+- Creación de tareas desde el formulario principal o desde un diálogo en las pestañas de tareas. El formulario de edición reutiliza los mismos campos, límites y validaciones.
+- Al programar una tarea, la fecha debe ser de hoy o posterior. Si se introduce una hora para hoy, debe ser la actual o una posterior. Una tarea pasada puede conservar su programación al editar los demás campos.
+- Edición, confirmación de eliminación y cambio de estado sincronizado entre las listas, el calendario y el progreso del día.
+- Calendario mensual navegable en la pantalla principal y en su propia pestaña. Desde la pestaña Calendario se pueden consultar las tareas de un día y usar esa fecha al agregar una tarea.
+- Filtros por estado en la pantalla principal. **Todas mis tareas** permite buscar por título, filtrar por estado, categoría y prioridad, cambiar el orden por fecha y restablecer los filtros.
+- Persistencia local de tareas, pestaña activa, filtros y ajustes de personalización. Las tareas de ejemplo se cargan en el primer uso. Al detectar datos de tareas ilegibles, se muestran los registros válidos y se conservan los originales.
+- Perfil visual con nombre de hasta 20 caracteres y foto PNG o JPG de hasta 5 MB. Los cambios del perfil se reflejan en el encabezado.
+- Frase escrita por la persona o aleatoria mediante Positive API. Su visibilidad se controla desde **Personalizar mi espacio**.
+- Apariencia clara, oscura o automática mediante Bootstrap. La selección de tema se conserva para las paletas de CSS de la siguiente fase.
+- Modo de organización para mover las secciones del inicio mediante arrastre o flechas. Si hay un orden pendiente al salir, se puede guardar, descartar o seguir organizando.
 
 ### Organización de las tareas
 
@@ -65,9 +63,7 @@ La idea parte de una premisa: cada persona tiene sus propios gustos, prioridades
 
 ### Funcionalidades previstas
 
-- Calendario mensual con las tareas programadas.
-- Opciones de personalización del espacio.
-- Integración con servicios externos mediante APIs.
+- Aplicación de las paletas de tema y los estilos visuales con CSS3.
 - Desarrollo del backend y conexión con una base de datos SQL.
 
 ## 💻 Tecnologías
@@ -80,8 +76,9 @@ Las tecnologías se incorporarán según los objetivos de cada sprint.
 | CSS3 | Estilos y presentación visual |
 | Bootstrap 5.3 | Diseño y componentes de interfaz |
 | JavaScript | Interactividad y manipulación del DOM |
-| localStorage | Persistencia de tareas en el navegador |
+| localStorage | Persistencia de tareas y preferencias en el navegador |
 | SweetAlert2 | Alertas y mensajes de interacción |
+| Positive API | Obtención de frases aleatorias en español |
 | Java | Desarrollo del backend |
 | Spring Boot | Construcción de la aplicación del servidor |
 | SQL | Gestión y persistencia de datos |
@@ -95,7 +92,11 @@ mi-planificador-de-tareas/
 │   └── styles.css
 ├── img/
 ├── js/
+│   ├── frase.js
 │   ├── index.js
+│   ├── organizacion.js
+│   ├── perfil.js
+│   ├── personalizacion.js
 │   └── taskManager.js
 ├── index.html
 └── README.md
@@ -103,7 +104,7 @@ mi-planificador-de-tareas/
 
 ## 🚀 Instalación y ejecución
 
-1. Clona el repositorio:
+1. Clona el repositorio con este comando.
 
    ```bash
    git clone https://github.com/alexandradelvalle/mi-planificador-de-tareas.git
@@ -113,11 +114,11 @@ mi-planificador-de-tareas/
 
 3. Abre `index.html` en el navegador para visualizar la aplicación.
 
+Bootstrap, Bootstrap Icons y SweetAlert2 se cargan desde un CDN. La opción de obtener una frase aleatoria también requiere conexión a internet.
+
 ## 📌 Estado del proyecto
 
-**Estado actual:** Sprint 3 — desarrollo de funcionalidades y persistencia de tareas.
-
-Durante el desarrollo se han incorporado operaciones para registrar, consultar, actualizar y eliminar tareas, gestionar sus estados, validar los datos y conservar la información mediante `localStorage`.
+El planificador ya incluye la gestión de tareas, las vistas de calendario y día, y la personalización local. La siguiente fase se dedica a las paletas y los estilos de la interfaz.
 
 Proyecto académico en desarrollo progresivo durante un bootcamp Full Stack.
 
