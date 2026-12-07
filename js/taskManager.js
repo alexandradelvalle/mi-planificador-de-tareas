@@ -1,3 +1,4 @@
+
 // ---------- CLASE PARA GESTIONAR LAS TAREAS ----------
 
 class TaskManager {
@@ -19,9 +20,11 @@ class TaskManager {
 
         if (savedTasks !== null) {
             this.tasks = JSON.parse(savedTasks);
+
             this.currentId = savedId !== null
                 ? Math.max(this.currentId, Number(savedId))
                 : this.currentId;
+
         } else {
             this.tasks = initialTasks.map(function (task) {
                 return {
@@ -74,6 +77,40 @@ class TaskManager {
         this.tasks.push(newTask);
 
         return newTask;
+    }
+
+    // Buscar una tarea mediante su identificador.
+    getTaskById(taskId) {
+
+        let foundTask;
+
+        for (let task of this.tasks) {
+            if (task.id === taskId) {
+                foundTask = task;
+                break;
+            }
+        }
+
+        return foundTask;
+    }
+
+    // Actualizar los datos de una tarea existente.
+    updateTask(taskId, data) {
+
+        const task = this.getTaskById(taskId);
+
+        if (!task) {
+            return false;
+        }
+
+        task.name = data.name;
+        task.description = data.description;
+        task.dueDate = data.dueDate;
+        task.hora = data.hora;
+        task.categoria = data.categoria;
+        task.prioridad = data.prioridad;
+
+        return true;
     }
 
     // Eliminar una tarea según su identificador.

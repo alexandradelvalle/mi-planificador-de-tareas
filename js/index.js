@@ -1,3 +1,4 @@
+
 // ---------- SELECCIONAR ELEMENTOS DEL HTML ----------
 
 const formTarea = document.querySelector('#formTarea');
@@ -7,17 +8,21 @@ const fechaInput = document.querySelector('#fechaTarea');
 const horaInput = document.querySelector('#horaTarea');
 const categoriaSelect = document.querySelector('#categoriaTarea');
 const prioridadSelect = document.querySelector('#prioridadTarea');
+
 const listaTareas = document.querySelector('#listaTareas');
 const listaTareasDia = document.querySelector('#listaTareasDia');
+
 const contadorTareasDia = document.querySelector('#contadorTareasDia');
 const contadorTitulo = document.querySelector('#contadorTitulo');
 const contadorNotas = document.querySelector('#contadorNotas');
+
 const mensajeSinTareas = document.querySelector('#mensajeSinTareas');
+
 const btnTodas = document.querySelector('#btnTodas');
 const btnPendientes = document.querySelector('#btnPendientes');
 const btnCompletadas = document.querySelector('#btnCompletadas');
 
-// Colores de la paleta del planificador (para SweetAlert)
+// Colores de la paleta del planificador.
 const COLOR_PRINCIPAL = '#946580';
 const COLOR_TEXTO = '#57354D';
 
@@ -80,13 +85,11 @@ const tareasIniciales = [
 
 // ---------- INSTANCIA DE TASKMANAGER ----------
 
-// Los identificadores del 1 al 5 pertenecen a las tareas de ejemplo.
 const taskManager = new TaskManager(5, tareasIniciales);
 
 
 // ---------- OBTENER LAS TAREAS ----------
 
-// Obtener todas las tareas desde una única colección.
 function obtenerTareas() {
 
     return taskManager.tasks.map(function (tarea) {
@@ -120,12 +123,11 @@ function getFormData() {
 }
 
 
-// ---------- CONTADOR DE CARACTERES DEL FORMULARIO ----------
+// ---------- CONTADOR DE CARACTERES ----------
 
 function actualizarContador(input, contador, maximo) {
 
-    const caracteres = input.value.length;
-    contador.textContent = `${caracteres}/${maximo}`;
+    contador.textContent = `${input.value.length}/${maximo}`;
 }
 
 tituloInput.addEventListener('input', function () {
@@ -139,7 +141,6 @@ notasInput.addEventListener('input', function () {
 
 // ---------- VALIDAR DATOS DEL FORMULARIO ----------
 
-// Devuelve una lista de errores. Una lista vacía significa que el formulario es válido.
 function validFormFieldInput(data) {
 
     const errores = [];
@@ -172,7 +173,6 @@ function validFormFieldInput(data) {
         });
     }
 
-    // Notas y hora son opcionales.
     return errores;
 }
 
@@ -188,7 +188,6 @@ function formularioVacio(data) {
 
 // ---------- ALERTAS (SWEETALERT2) ----------
 
-// Caso 1: formulario vacío.
 function alertaFormularioVacio() {
 
     return Swal.fire({
@@ -204,7 +203,6 @@ function alertaFormularioVacio() {
 }
 
 
-// Caso 2: faltan datos.
 function alertaCamposIncompletos(errores) {
 
     const items = errores.map(function (error) {
@@ -227,7 +225,6 @@ function alertaCamposIncompletos(errores) {
 }
 
 
-// Confirmar que la tarea se registró correctamente.
 function alertaTareaGuardada() {
 
     Swal.fire({
@@ -244,7 +241,6 @@ function alertaTareaGuardada() {
 }
 
 
-// Confirmar que la tarea se eliminó correctamente.
 function alertaTareaEliminada() {
 
     Swal.fire({
@@ -252,6 +248,22 @@ function alertaTareaEliminada() {
         position: 'top-end',
         icon: 'success',
         title: 'Tarea eliminada',
+        showConfirmButton: false,
+        timer: 2500,
+        timerProgressBar: true,
+        iconColor: COLOR_PRINCIPAL,
+        color: COLOR_TEXTO
+    });
+}
+
+
+function alertaTareaActualizada() {
+
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Tarea actualizada',
         showConfirmButton: false,
         timer: 2500,
         timerProgressBar: true,
@@ -279,9 +291,8 @@ function limpiarCamposInvalidos() {
 }
 
 
-// ---------- PINTAR LAS TAREAS EN LA TABLA ----------
+// ---------- FORMATEAR Y PRESENTAR TAREAS ----------
 
-// Convierte una fecha ISO en el formato "25 nov 2026".
 const MESES = [
     'ene', 'feb', 'mar', 'abr', 'may', 'jun',
     'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
@@ -332,7 +343,7 @@ function escapeHTML(texto) {
 }
 
 
-// Devolver el HTML de una fila de la tabla.
+// Crear una fila de la tabla para cada tarea.
 function crearFilaTarea(tarea) {
 
     const titulo = escapeHTML(tarea.titulo);
@@ -340,13 +351,11 @@ function crearFilaTarea(tarea) {
 
     const completada = tarea.status === 'COMPLETADA';
 
-    // Notas opcionales.
     const celdaNotas = tarea.notas.trim() === ''
         ? '<span class="text-secondary">—</span>'
         : '<span class="d-block text-truncate" title="' +
         notas + '">' + notas + '</span>';
 
-    // Hora opcional.
     const celdaHora = tarea.hora === ''
         ? '<span class="text-secondary">—</span>'
         : '<i class="bi bi-clock me-1 text-secondary" aria-hidden="true"></i>' +
@@ -357,7 +366,7 @@ function crearFilaTarea(tarea) {
         (completada ? 'table-secondary text-secondary opacity-50' : '') +
         '">' +
 
-        // Checkbox.
+        // Checkbox original para completar o descompletar.
         '<td class="text-center">' +
         '<input class="form-check-input" type="checkbox" ' +
         (completada ? 'checked ' : '') +
@@ -406,11 +415,11 @@ function crearFilaTarea(tarea) {
         '</span>' +
         '</td>' +
 
-        // Botones de acciones.
+        // Acciones: editar y eliminar.
         '<td>' +
         '<div class="d-flex justify-content-center gap-3">' +
 
-        '<button type="button" class="btn btn-sm text-secondary p-0" ' +
+        '<button type="button" class="btn btn-sm text-secondary p-0 edit-button" ' +
         'aria-label="Editar tarea">' +
         '<i class="bi bi-pencil"></i>' +
         '</button>' +
@@ -454,7 +463,6 @@ function renderTareas() {
 
 // ---------- TO-DO-LIST DEL DÍA ----------
 
-// Obtener la fecha actual en formato YYYY-MM-DD.
 function obtenerFechaHoy() {
 
     const hoy = new Date();
@@ -476,10 +484,8 @@ function renderTodoDia() {
         return tarea.fecha === hoy;
     });
 
-    // Mostrar u ocultar el mensaje cuando no hay tareas.
     mensajeSinTareas.classList.toggle('d-none', tareasDelDia.length > 0);
 
-    // Actualizar contador: completadas / total.
     const completadas = tareasDelDia.filter(function (tarea) {
         return tarea.status === 'COMPLETADA';
     }).length;
@@ -488,14 +494,12 @@ function renderTodoDia() {
         completadas + '/' + tareasDelDia.length +
         '<span class="visually-hidden"> tareas completadas</span>';
 
-    // Colores de los círculos según la prioridad.
     const colorCirculo = {
         alta: 'bg-danger',
         media: 'bg-warning',
         baja: 'bg-success'
     };
 
-    // Crear las tareas del To-do-list.
     listaTareasDia.innerHTML = tareasDelDia.map(function (tarea) {
 
         const titulo = escapeHTML(tarea.titulo);
@@ -544,28 +548,33 @@ function renderTodoDia() {
 }
 
 
-// ---------- CAMBIAR ESTADO DE UNA TAREA ----------
+// ---------- ACTUALIZAR LAS VISTAS ----------
 
-function cambiarEstadoTarea(id) {
+function renderAplicacion() {
+    renderTareas();
+    renderTodoDia();
+}
 
-    // Buscar la tarea en la colección de TaskManager.
-    const tarea = taskManager.tasks.find(function (task) {
-        return task.id === Number(id);
-    });
 
-    if (!tarea) {
+// ---------- ACTUALIZAR EL ESTADO DE UNA TAREA ----------
+
+function cambiarEstadoTarea(taskId) {
+
+    // Recuperar la tarea seleccionada desde TaskManager.
+    const task = taskManager.getTaskById(Number(taskId));
+
+    if (!task) {
         return;
     }
 
     // Alternar entre pendiente y completada.
-    tarea.status = tarea.status === 'PORHACER'
+    task.status = task.status === 'PORHACER'
         ? 'COMPLETADA'
         : 'PORHACER';
 
-    // Guardar el estado y actualizar ambas vistas.
+    // Guardar los cambios y actualizar ambas vistas.
     taskManager.save();
-    renderTareas();
-    renderTodoDia();
+    renderAplicacion();
 }
 
 
@@ -589,41 +598,230 @@ listaTareasDia.addEventListener('change', function (event) {
 });
 
 
-// ---------- ELIMINAR TAREAS ----------
+// ---------- EDITAR UNA TAREA ----------
 
-// Detectar los clics en los botones de eliminar de la tabla.
-listaTareas.addEventListener('click', function (event) {
+async function editarTarea(taskId) {
 
-    const botonEliminar = event.target.closest('.delete-button');
+    const task = taskManager.getTaskById(taskId);
 
-    if (!botonEliminar) {
+    if (!task) {
         return;
     }
 
-    // Obtener la fila que contiene la tarea seleccionada.
-    const parentTask = botonEliminar.closest('tr');
+    const resultado = await Swal.fire({
+        title: 'Editar tarea',
+        confirmButtonText: 'Guardar cambios',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: COLOR_PRINCIPAL,
+        cancelButtonColor: '#8a8a8a',
+        color: COLOR_TEXTO,
+        showCancelButton: true,
+        focusConfirm: false,
+        returnFocus: false,
+
+        html: `
+            <div class="text-start">
+
+                <label for="editarTitulo" class="form-label mt-2">
+                    Título <span class="text-danger">*</span>
+                </label>
+                <input
+                    id="editarTitulo"
+                    class="form-control"
+                    maxlength="100"
+                    value="${escapeHTML(task.name)}"
+                >
+
+                <label for="editarNotas" class="form-label mt-3">
+                    Notas
+                </label>
+                <textarea
+                    id="editarNotas"
+                    class="form-control"
+                    maxlength="250"
+                    rows="3"
+                >${escapeHTML(task.description)}</textarea>
+
+                <label for="editarFecha" class="form-label mt-3">
+                    Fecha <span class="text-danger">*</span>
+                </label>
+                <input
+                    id="editarFecha"
+                    type="date"
+                    class="form-control"
+                    value="${escapeHTML(task.dueDate)}"
+                >
+
+                <label for="editarHora" class="form-label mt-3">
+                    Hora
+                </label>
+                <input
+                    id="editarHora"
+                    type="time"
+                    class="form-control"
+                    value="${escapeHTML(task.hora)}"
+                >
+
+                <label for="editarCategoria" class="form-label mt-3">
+                    Categoría <span class="text-danger">*</span>
+                </label>
+                <select id="editarCategoria" class="form-select">
+                    <option value="">Selecciona una categoría</option>
+                    <option value="trabajo">Trabajo</option>
+                    <option value="personal">Personal</option>
+                    <option value="estudio">Estudio</option>
+                    <option value="salud">Salud</option>
+                    <option value="ocio">Ocio</option>
+                </select>
+
+                <label for="editarPrioridad" class="form-label mt-3">
+                    Prioridad <span class="text-danger">*</span>
+                </label>
+                <select id="editarPrioridad" class="form-select">
+                    <option value="">Selecciona una prioridad</option>
+                    <option value="alta">Alta</option>
+                    <option value="media">Media</option>
+                    <option value="baja">Baja</option>
+                </select>
+
+            </div>
+        `,
+
+        didOpen: function () {
+            document.querySelector('#editarCategoria').value = task.categoria;
+            document.querySelector('#editarPrioridad').value = task.prioridad;
+        },
+
+        preConfirm: function () {
+
+            const data = {
+                titulo: document.querySelector('#editarTitulo').value.trim(),
+                notas: document.querySelector('#editarNotas').value.trim(),
+                fecha: document.querySelector('#editarFecha').value,
+                hora: document.querySelector('#editarHora').value,
+                categoria: document.querySelector('#editarCategoria').value,
+                prioridad: document.querySelector('#editarPrioridad').value
+            };
+
+            const errores = [];
+
+            if (data.titulo === '') {
+                errores.push('Escribe un título para la tarea.');
+            }
+
+            if (data.fecha === '') {
+                errores.push('Selecciona una fecha.');
+            }
+
+            if (data.categoria === '') {
+                errores.push('Selecciona una categoría.');
+            }
+
+            if (data.prioridad === '') {
+                errores.push('Selecciona una prioridad.');
+            }
+
+            if (errores.length > 0) {
+                Swal.showValidationMessage(errores.join('<br>'));
+                return false;
+            }
+
+            return data;
+        }
+    });
+
+    if (!resultado.isConfirmed) {
+        return;
+    }
+
+    // Actualizar los datos de la misma tarea.
+    const actualizada = taskManager.updateTask(taskId, {
+        name: resultado.value.titulo,
+        description: resultado.value.notas,
+        dueDate: resultado.value.fecha,
+        hora: resultado.value.hora,
+        categoria: resultado.value.categoria,
+        prioridad: resultado.value.prioridad
+    });
+
+    if (!actualizada) {
+        return;
+    }
+
+    taskManager.save();
+    renderAplicacion();
+
+    alertaTareaActualizada();
+}
+
+
+// Confirmar que la tarea se actualizó correctamente.
+function alertaTareaActualizada() {
+
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Tarea actualizada',
+        showConfirmButton: false,
+        timer: 2500,
+        timerProgressBar: true,
+        iconColor: COLOR_PRINCIPAL,
+        color: COLOR_TEXTO
+    });
+}
+
+
+// ---------- EVENTOS DE LA LISTA DE TAREAS ----------
+
+// Un único EventListener gestiona las acciones de edición y eliminación.
+listaTareas.addEventListener('click', function (event) {
+
+    const botonEditar = event.target.closest('.edit-button');
+    const botonEliminar = event.target.closest('.delete-button');
+
+    if (!botonEditar && !botonEliminar) {
+        return;
+    }
+
+    // Identificar la fila de la tarea seleccionada.
+    const botonAccionado = botonEditar || botonEliminar;
+    const parentTask = botonAccionado.closest('tr');
 
     if (!parentTask) {
         return;
     }
 
-    // Recuperar el identificador de la tarea.
+    // Obtener el identificador de la tarea.
     const taskId = Number(parentTask.dataset.taskId);
 
-    // Comprobar que el identificador sea válido.
     if (!Number.isInteger(taskId)) {
         return;
     }
 
-    // Eliminar la tarea, guardar y actualizar las vistas.
-    taskManager.deleteTask(taskId);
-    taskManager.save();
+    // Comprobar que la tarea exista.
+    const task = taskManager.getTaskById(taskId);
 
-    renderTareas();
-    renderTodoDia();
+    if (!task) {
+        return;
+    }
 
-    // Mostrar confirmación.
-    alertaTareaEliminada();
+    // Abrir el formulario de edición.
+    if (botonEditar) {
+        editarTarea(taskId);
+        return;
+    }
+
+    // Eliminar la tarea seleccionada.
+    if (botonEliminar) {
+
+        taskManager.deleteTask(taskId);
+        taskManager.save();
+
+        renderAplicacion();
+
+        alertaTareaEliminada();
+    }
 });
 
 
@@ -633,7 +831,6 @@ function cambiarFiltro(filtro, botonActivo) {
 
     filtroActual = filtro;
 
-    // Actualizar el botón seleccionado.
     [btnTodas, btnPendientes, btnCompletadas].forEach(function (boton) {
         boton.classList.remove('active');
     });
@@ -660,16 +857,13 @@ btnCompletadas.addEventListener('click', function () {
 
 formTarea.addEventListener('submit', function (event) {
 
-    // Evitar que el navegador recargue la página.
     event.preventDefault();
 
-    // Obtener y validar los datos.
     const data = getFormData();
     const errores = validFormFieldInput(data);
 
     limpiarCamposInvalidos();
 
-    // Detener el registro si existen errores.
     if (errores.length > 0) {
 
         marcarCamposInvalidos(errores);
@@ -685,7 +879,7 @@ formTarea.addEventListener('submit', function (event) {
         return;
     }
 
-    // Registrar la tarea en TaskManager.
+    // Registrar la nueva tarea.
     taskManager.addTask(
         data.titulo.trim(),
         data.notas.trim(),
@@ -698,42 +892,31 @@ formTarea.addEventListener('submit', function (event) {
         }
     );
 
-    // Guardar las tareas registradas.
     taskManager.save();
 
-    // Mostrar las tareas actualizadas.
-    renderTareas();
-    renderTodoDia();
-
-    // Dejar el formulario listo para una nueva tarea.
-    formTarea.reset();
-
-    // Reiniciar los contadores de caracteres.
-    actualizarContador(tituloInput, contadorTitulo, 100);
-    actualizarContador(notasInput, contadorNotas, 250);
-
-    // Mostrar confirmación.
-    alertaTareaGuardada();
-
-    // Mostrar todas las tareas para que se vea el nuevo registro.
+    // Mostrar todas las tareas para visualizar el nuevo registro.
     if (filtroActual !== 'todas') {
         cambiarFiltro('todas', btnTodas);
     }
 
-    // Comprobar las tareas registradas.
-    console.log(taskManager.tasks);
+    renderAplicacion();
+
+    // Limpiar el formulario.
+    formTarea.reset();
+
+    actualizarContador(tituloInput, contadorTitulo, 100);
+    actualizarContador(notasInput, contadorNotas, 250);
+
+    alertaTareaGuardada();
 });
 
 
 // ---------- LIMPIAR ERRORES DEL FORMULARIO ----------
 
-// Al corregir un campo se le quita el borde rojo.
 formTarea.addEventListener('input', function (event) {
     event.target.classList.remove('is-invalid');
 });
 
-
-// Quitar el mensaje de error visual cuando el usuario cambia su valor.
 formTarea.addEventListener('change', function (event) {
     event.target.classList.remove('is-invalid');
 });
@@ -741,8 +924,7 @@ formTarea.addEventListener('change', function (event) {
 
 // ---------- AL CARGAR LA PÁGINA ----------
 
-renderTareas();
-renderTodoDia();
+renderAplicacion();
 
 actualizarContador(tituloInput, contadorTitulo, 100);
 actualizarContador(notasInput, contadorNotas, 250);
