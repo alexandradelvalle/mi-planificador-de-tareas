@@ -8,19 +8,49 @@ const fechaInput = document.querySelector('#fechaTarea');
 const horaInput = document.querySelector('#horaTarea');
 const categoriaSelect = document.querySelector('#categoriaTarea');
 const prioridadSelect = document.querySelector('#prioridadTarea');
+const camposFormularioTarea = {
+    titulo: tituloInput,
+    notas: notasInput,
+    fecha: fechaInput,
+    hora: horaInput,
+    categoria: categoriaSelect,
+    prioridad: prioridadSelect
+};
+const alertaFormulario = document.querySelector('#alertaFormulario');
+const listaErrores = document.querySelector('#listaErrores');
+
+const plantillaListaTareas = document.querySelector('#plantillaListaTareas');
+
+// Usar la misma estructura de tabla en las vistas de tareas.
+document.querySelectorAll('[data-tabla-tareas]').forEach(function (contenedor) {
+    const tabla = plantillaListaTareas.content.cloneNode(true);
+    tabla.querySelector('tbody').id = contenedor.dataset.tablaTareas;
+    contenedor.append(tabla);
+});
 
 const listaTareas = document.querySelector('#listaTareas');
-const listaTareasDia = document.querySelector('#listaTareasDia');
+const listaTodasTareas = document.querySelector('#listaTodasTareas');
+const listaMiDia = document.querySelector('#listaMiDia');
+const listaTareasCalendario = document.querySelector('#listaTareasCalendario');
 
-const contadorTareasDia = document.querySelector('#contadorTareasDia');
+listaTareas.closest('table').querySelector('[data-columna-fecha]').setAttribute('aria-sort', 'descending');
+[listaMiDia, listaTareasCalendario].forEach(function (lista) {
+    lista.closest('table').querySelector('[data-columna-hora]').setAttribute('aria-sort', 'descending');
+});
+
 const contadorTitulo = document.querySelector('#contadorTitulo');
 const contadorNotas = document.querySelector('#contadorNotas');
 
-const mensajeSinTareas = document.querySelector('#mensajeSinTareas');
-
-const btnTodas = document.querySelector('#btnTodas');
-const btnPendientes = document.querySelector('#btnPendientes');
-const btnCompletadas = document.querySelector('#btnCompletadas');
+const navegacionPestanas = document.querySelector('#vistas-tab');
+const menuLateral = document.querySelector('#menuLateral');
+const vistaMovil = window.matchMedia('(max-width: 767.98px)');
+const btnCerrarMenuLateral = menuLateral.querySelector('[data-bs-toggle="collapse"]');
+const avisoTareasGuardadas = document.querySelector('#avisoTareasGuardadas');
+const botonesFiltroPlanificador = new Map([
+    ['todas', document.querySelector('#btnTodas')],
+    ['PORHACER', document.querySelector('#btnPendientes')],
+    ['COMPLETADA', document.querySelector('#btnCompletadas')]
+]);
 
 // Colores de la paleta del planificador.
 const COLOR_PRINCIPAL = '#946580';
@@ -86,129 +116,148 @@ const tareasIniciales = [
 // ---------- INSTANCIA DE TASKMANAGER ----------
 
 const taskManager = new TaskManager(5, tareasIniciales);
-taskManager.load();
 
 
 // ---------- OBTENER LAS TAREAS ----------
 
+function datosDeTarea(tarea) {
+    return {
+        id: tarea.id,
+        titulo: tarea.name,
+        notas: tarea.description,
+        fecha: tarea.dueDate,
+        hora: tarea.hora,
+        categoria: tarea.categoria,
+        prioridad: tarea.prioridad,
+        status: tarea.status
+    };
+}
+
 function obtenerTareas() {
-
-    return taskManager.tasks.map(function (tarea) {
-
-        return {
-            id: tarea.id,
-            titulo: tarea.name,
-            notas: tarea.description,
-            fecha: tarea.dueDate,
-            hora: tarea.hora,
-            categoria: tarea.categoria,
-            prioridad: tarea.prioridad,
-            status: tarea.status
-        };
-    });
+    return taskManager.tasks.map(datosDeTarea);
 }
 
 
 // ---------- LEER LOS DATOS DEL FORMULARIO ----------
 
-function getFormData() {
+function obtenerDatosFormularioTarea() {
+    return Object.fromEntries(Object.entries(camposFormularioTarea).map(function ([nombre, campo]) {
+        return [nombre, campo.value];
+    }));
+}
 
-    return {
-        titulo: tituloInput.value,
-        notas: notasInput.value,
-        fecha: fechaInput.value,
-        hora: horaInput.value,
-        categoria: categoriaSelect.value,
-        prioridad: prioridadSelect.value
-    };
+function cargarDatosFormularioTarea(datos) {
+    Object.entries(camposFormularioTarea).forEach(function ([nombre, campo]) {
+        campo.value = datos[nombre];
+    });
+    actualizarContadoresTarea();
 }
 
 
 // ---------- CONTADOR DE CARACTERES ----------
 
-function actualizarContador(input, contador, maximo) {
-
-    contador.textContent = `${input.value.length}/${maximo}`;
+function actualizarContadoresTarea() {
+    contadorTitulo.textContent = `${tituloInput.value.length}/${tituloInput.maxLength}`;
+    contadorNotas.textContent = `${notasInput.value.length}/${notasInput.maxLength}`;
 }
 
-tituloInput.addEventListener('input', function () {
-    actualizarContador(tituloInput, contadorTitulo, 100);
-});
-
-notasInput.addEventListener('input', function () {
-    actualizarContador(notasInput, contadorNotas, 250);
-});
+tituloInput.addEventListener('input', actualizarContadoresTarea);
+notasInput.addEventListener('input', actualizarContadoresTarea);
 
 
 // ---------- RESTRICCIONES DE FECHA Y HORA ----------
 
-function obtenerFechaLocal() {
-    const ahora = new Date();
+function obtenerFechaLocal(ahora = new Date()) {
     const anio = ahora.getFullYear();
     const mes = String(ahora.getMonth() + 1).padStart(2, '0');
     const dia = String(ahora.getDate()).padStart(2, '0');
     return `${anio}-${mes}-${dia}`;
 }
 
-function obtenerHoraLocal() {
-    const ahora = new Date();
+function obtenerHoraLocal(ahora) {
     const horas = String(ahora.getHours()).padStart(2, '0');
     const minutos = String(ahora.getMinutes()).padStart(2, '0');
     return `${horas}:${minutos}`;
 }
 
-function configurarRestriccionesFechaHora(fechaCampo) {
-    // Impedir seleccionar fechas anteriores al día actual.
-    fechaCampo.min = obtenerFechaLocal();
-}
+// Aplicar las mismas restricciones al crear y editar una tarea.
+function validarFechaHora(fechaCampo, horaCampo, tareaOriginal) {
+    const ahora = new Date();
+    const hoy = obtenerFechaLocal(ahora);
 
-function horaEsAnterior(fecha, hora) {
+    // Actualizar la fecha mínima al guardar por si la página quedó abierta después de medianoche.
+    fechaCampo.min = hoy;
+
+    // Al editar, se puede conservar la programación original de una tarea pasada.
+    if (tareaOriginal && fechaCampo.value === tareaOriginal.dueDate && horaCampo.value === tareaOriginal.hora) {
+        return null;
+    }
+
+    if (fechaCampo.value === '') {
+        return { idCampo: fechaCampo.id, mensaje: 'Selecciona una fecha' };
+    }
+
+    // Comprobar el mínimo del campo de fecha antes de guardar.
+    if (fechaCampo.validity.rangeUnderflow) {
+        return {
+            idCampo: fechaCampo.id,
+            mensaje: 'Selecciona una fecha de hoy o posterior'
+        };
+    }
+
     // Solo validar la hora cuando la tarea está programada para hoy.
-    return fecha === obtenerFechaLocal() &&
-        hora !== '' &&
-        hora < obtenerHoraLocal();
+    if (fechaCampo.value === hoy && horaCampo.value !== '' &&
+        horaCampo.value < obtenerHoraLocal(ahora)) {
+        return {
+            idCampo: horaCampo.id,
+            mensaje: 'No puedes seleccionar una hora anterior a la actual'
+        };
+    }
+
+    return null;
 }
 
-configurarRestriccionesFechaHora(fechaInput);
+// Actualizar el mínimo del calendario al cargar el formulario y al enfocar la fecha.
+fechaInput.min = obtenerFechaLocal();
+fechaInput.addEventListener('focus', function () {
+    fechaInput.min = obtenerFechaLocal();
+});
 
 
 // ---------- VALIDAR DATOS DEL FORMULARIO ----------
 
-function validFormFieldInput(data) {
+function validarFormularioTarea(data, tareaOriginal) {
 
     const errores = [];
 
     if (data.titulo.trim() === '') {
         errores.push({
-            idCampo: 'tituloTarea',
+            idCampo: tituloInput.id,
             mensaje: 'Escribe un título para la tarea'
         });
+    } else if (data.titulo.length > tituloInput.maxLength) {
+        errores.push({ idCampo: tituloInput.id, mensaje: `El título admite hasta ${tituloInput.maxLength} caracteres` });
     }
 
-    if (data.fecha === '') {
-        errores.push({
-            idCampo: 'fechaTarea',
-            mensaje: 'Selecciona una fecha'
-        });
+    if (data.notas.length > notasInput.maxLength) {
+        errores.push({ idCampo: notasInput.id, mensaje: `Las notas admiten hasta ${notasInput.maxLength} caracteres` });
     }
 
-    if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
-        errores.push({
-            idCampo: 'horaTarea',
-            mensaje: 'No puedes seleccionar una hora anterior a la actual'
-        });
+    const errorFechaHora = validarFechaHora(fechaInput, horaInput, tareaOriginal);
+    if (errorFechaHora) {
+        errores.push(errorFechaHora);
     }
 
     if (data.categoria === '') {
         errores.push({
-            idCampo: 'categoriaTarea',
+            idCampo: categoriaSelect.id,
             mensaje: 'Elige una categoría'
         });
     }
 
     if (data.prioridad === '') {
         errores.push({
-            idCampo: 'prioridadTarea',
+            idCampo: prioridadSelect.id,
             mensaje: 'Elige una prioridad'
         });
     }
@@ -245,14 +294,17 @@ function alertaFormularioVacio() {
 
 function alertaCamposIncompletos(errores) {
 
-    // Si el único error es una hora anterior, mostrar un mensaje específico.
-    const soloErrorDeHora = errores.length === 1 &&
-        errores[0].idCampo === 'horaTarea';
+    // Mostrar un aviso específico cuando el único error es de fecha u hora.
+    const titulosFechaHora = {
+        fechaTarea: 'Revisa la fecha',
+        horaTarea: 'Hora no válida'
+    };
+    const tituloFechaHora = titulosFechaHora[errores[0].idCampo];
 
-    if (soloErrorDeHora) {
+    if (errores.length === 1 && tituloFechaHora) {
         return Swal.fire({
             icon: 'warning',
-            title: 'Hora no válida',
+            title: tituloFechaHora,
             text: errores[0].mensaje,
             confirmButtonText: 'Entendido',
             confirmButtonColor: COLOR_PRINCIPAL,
@@ -268,8 +320,8 @@ function alertaCamposIncompletos(errores) {
 
     return Swal.fire({
         icon: 'warning',
-        title: 'Faltan algunos datos',
-        html: '<p class="mb-2">Para guardar la tarea, completa:</p>' +
+        title: 'Revisa los datos de la tarea',
+        html: '<p class="mb-2">Corrige estos campos para guardar la tarea.</p>' +
             '<ul style="text-align:left; display:inline-block; margin:0;">' +
             items +
             '</ul>',
@@ -282,33 +334,19 @@ function alertaCamposIncompletos(errores) {
 }
 
 
-function alertaTareaGuardada() {
-
+function mostrarAvisoOperacionTarea(mensaje, icono = 'success') {
+    const exito = icono === 'success';
     Swal.fire({
         toast: true,
         position: 'top-end',
-        icon: 'success',
-        title: 'Tarea agregada',
-        showConfirmButton: false,
-        timer: 2500,
-        timerProgressBar: true,
-        iconColor: COLOR_PRINCIPAL,
-        color: COLOR_TEXTO
-    });
-}
-
-
-function alertaTareaEliminada() {
-
-    Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: 'Tarea eliminada',
-        showConfirmButton: false,
-        timer: 2500,
-        timerProgressBar: true,
-        iconColor: COLOR_PRINCIPAL,
+        icon: icono,
+        titleText: mensaje,
+        showConfirmButton: !exito,
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: COLOR_PRINCIPAL,
+        timer: exito ? 2500 : undefined,
+        timerProgressBar: exito,
+        iconColor: exito ? COLOR_PRINCIPAL : undefined,
         color: COLOR_TEXTO
     });
 }
@@ -319,17 +357,37 @@ function alertaTareaEliminada() {
 function marcarCamposInvalidos(errores) {
 
     errores.forEach(function (error) {
-        document.getElementById(error.idCampo).classList.add('is-invalid');
+        const campo = document.getElementById(error.idCampo);
+        campo.classList.add('is-invalid');
+        campo.setAttribute('aria-invalid', 'true');
     });
 }
 
+function limpiarMarcaCampo(campo) {
+    campo.classList.remove('is-invalid');
+    campo.removeAttribute('aria-invalid');
+}
 
 // Quitar las marcas de error anteriores.
 function limpiarCamposInvalidos() {
 
-    formTarea.querySelectorAll('.is-invalid').forEach(function (campo) {
-        campo.classList.remove('is-invalid');
+    formTarea.querySelectorAll('.is-invalid').forEach(limpiarMarcaCampo);
+}
+
+// Mantener los avisos dentro del diálogo para que el foco siga en el formulario.
+function mostrarErroresEnModal(errores) {
+    errores.forEach(function (error) {
+        const item = document.createElement('li');
+        item.dataset.campo = error.idCampo;
+        item.textContent = error.mensaje;
+        listaErrores.append(item);
     });
+    alertaFormulario.classList.remove('d-none');
+}
+
+function ocultarErroresFormulario() {
+    listaErrores.replaceChildren();
+    alertaFormulario.classList.add('d-none');
 }
 
 
@@ -349,7 +407,6 @@ function formatearFecha(fechaISO) {
         partes[0];
 }
 
-
 // Colores de las etiquetas según la opción seleccionada.
 const COLOR_CATEGORIA = {
     trabajo: 'bg-primary-subtle text-primary-emphasis',
@@ -363,6 +420,12 @@ const COLOR_PRIORIDAD = {
     alta: 'bg-danger-subtle text-danger-emphasis',
     media: 'bg-warning-subtle text-warning-emphasis',
     baja: 'bg-success-subtle text-success-emphasis'
+};
+
+const COLOR_PUNTO_PRIORIDAD = {
+    alta: 'bg-danger',
+    media: 'bg-warning',
+    baja: 'bg-success'
 };
 
 
@@ -386,41 +449,43 @@ function escapeHTML(texto) {
 
 
 // Crear una fila de la tabla para cada tarea.
-function crearFilaTarea(tarea) {
+function crearFilaTarea(tarea, prefijoCheckbox) {
 
     const titulo = escapeHTML(tarea.titulo);
     const notas = escapeHTML(tarea.notas);
+    const fecha = escapeHTML(tarea.fecha);
+    const fechaVisible = escapeHTML(formatearFecha(tarea.fecha));
+    const idCheckbox = `${prefijoCheckbox}-${tarea.id}`;
 
     const completada = tarea.status === 'COMPLETADA';
 
     const celdaNotas = tarea.notas.trim() === ''
-        ? '<span class="text-secondary">—</span>'
-        : '<span class="d-block text-truncate" title="' +
-        notas + '">' + notas + '</span>';
+        ? '<span class="text-body-secondary">—</span>'
+        : '<span class="d-block text-break">' + notas + '</span>';
 
     const celdaHora = tarea.hora === ''
-        ? '<span class="text-secondary">—</span>'
-        : '<i class="bi bi-clock me-1 text-secondary" aria-hidden="true"></i>' +
+        ? '<span class="text-body-secondary">—</span>'
+        : '<i class="bi bi-clock me-1 text-body-secondary" aria-hidden="true"></i>' +
         '<time datetime="' + tarea.hora + '">' + tarea.hora + '</time>';
 
     return '' +
         '<tr data-task-id="' + tarea.id + '" class="' +
-        (completada ? 'table-secondary text-secondary opacity-50' : '') +
+        (completada ? 'table-active text-body-secondary opacity-75' : '') +
         '">' +
 
         // Checkbox original para completar o descompletar.
-        '<td class="text-center">' +
-        '<input class="form-check-input" type="checkbox" ' +
+        '<td class="text-center px-2">' +
+        '<input class="form-check-input mt-0" type="checkbox" ' +
         (completada ? 'checked ' : '') +
-        'id="tarea-' + tarea.id + '" ' +
+        'id="' + idCheckbox + '" ' +
         'data-id="' + tarea.id + '" ' +
-        'aria-label="Completar ' + titulo + '">' +
+        'aria-label="' + (completada ? 'Marcar como pendiente ' : 'Completar ') + titulo + '">' +
         '</td>' +
 
         // Nombre de la tarea.
         '<td class="text-start">' +
-        '<label for="tarea-' + tarea.id +
-        '" class="d-block text-truncate mb-0 fw-normal ' +
+        '<label for="' + idCheckbox +
+        '" class="d-block text-break mb-0 fw-normal ' +
         (completada ? 'text-decoration-line-through' : '') +
         '" title="' + titulo + '">' +
         titulo +
@@ -432,10 +497,8 @@ function crearFilaTarea(tarea) {
 
         // Fecha.
         '<td class="text-start text-nowrap">' +
-        '<i class="bi bi-calendar-event me-1 text-secondary" aria-hidden="true"></i>' +
-        '<time datetime="' + tarea.fecha + '">' +
-        formatearFecha(tarea.fecha) +
-        '</time>' +
+        '<i class="bi bi-calendar-event me-1 text-body-secondary" aria-hidden="true"></i>' +
+        '<time datetime="' + fecha + '">' + fechaVisible + '</time>' +
         '</td>' +
 
         // Hora.
@@ -459,14 +522,14 @@ function crearFilaTarea(tarea) {
 
         // Acciones: editar y eliminar.
         '<td>' +
-        '<div class="d-flex justify-content-center gap-3">' +
+        '<div class="d-flex justify-content-center gap-1">' +
 
-        '<button type="button" class="btn btn-sm text-secondary p-0 edit-button" ' +
+        '<button type="button" class="btn btn-sm text-body-secondary px-2 py-1 edit-button" ' +
         'aria-label="Editar tarea">' +
         '<i class="bi bi-pencil"></i>' +
         '</button>' +
 
-        '<button type="button" class="btn btn-sm text-secondary p-0 delete-button" ' +
+        '<button type="button" class="btn btn-sm text-body-secondary px-2 py-1 delete-button" ' +
         'aria-label="Eliminar tarea">' +
         '<i class="bi bi-trash"></i>' +
         '</button>' +
@@ -482,345 +545,475 @@ function crearFilaTarea(tarea) {
 
 let filtroActual = 'todas';
 
+// Cada filtro tiene su propio mensaje cuando no hay tareas que mostrar.
+const MENSAJES_ESTADO_VACIO = {
+    PORHACER: '¡Nada pendiente! Todas tus tareas están completadas.',
+    COMPLETADA: 'Todavía no has completado ninguna tarea.'
+};
+
+const filtrosTodasTareas = document.querySelector('#filtrosTodasTareas');
+const buscarTarea = document.querySelector('#buscarTarea');
+const filtrarEstadoTarea = document.querySelector('#filtrarEstadoTarea');
+const filtrarCategoriaTarea = document.querySelector('#filtrarCategoriaTarea');
+const filtrarPrioridadTarea = document.querySelector('#filtrarPrioridadTarea');
+const ordenFechaTareas = document.querySelector('#ordenFechaTareas');
+const camposFiltrosTodasTareas = {
+    busqueda: buscarTarea,
+    estado: filtrarEstadoTarea,
+    categoria: filtrarCategoriaTarea,
+    prioridad: filtrarPrioridadTarea,
+    orden: ordenFechaTareas
+};
+
+// Los filtros ofrecen las mismas categorías y prioridades que el formulario.
+[[categoriaSelect, filtrarCategoriaTarea], [prioridadSelect, filtrarPrioridadTarea]].forEach(function ([origen, filtro]) {
+    Array.from(origen.options).forEach(function (opcion) {
+        if (opcion.value !== '') {
+            filtro.append(opcion.cloneNode(true));
+        }
+    });
+});
+
+function mostrarListaTareas(lista, tareas, prefijoCheckbox, textoVacio) {
+    const tabla = lista.closest('.table-responsive');
+    const mensaje = tabla.parentElement.querySelector('[data-mensaje-lista]');
+    const listaVacia = tareas.length === 0;
+
+    tabla.classList.toggle('d-none', listaVacia);
+    mensaje.classList.toggle('d-none', !listaVacia);
+    mensaje.querySelector('[data-texto-mensaje-lista]').textContent = listaVacia ? textoVacio : '';
+    lista.innerHTML = tareas.map(function (tarea) {
+        return crearFilaTarea(tarea, prefijoCheckbox);
+    }).join('');
+}
+
+// Ordenar primero por fecha y después por hora. Las tareas sin hora quedan al final de su día.
+function compararTareasPorFechaYHora(primera, segunda, direccion = -1) {
+    const ordenFecha = primera.fecha.localeCompare(segunda.fecha, 'es', { numeric: true });
+    if (ordenFecha !== 0) {
+        return direccion * ordenFecha;
+    }
+    if (!primera.hora || !segunda.hora) {
+        return Number(!primera.hora) - Number(!segunda.hora);
+    }
+
+    return direccion * primera.hora.localeCompare(segunda.hora);
+}
+
 function renderTareas() {
 
     const todasLasTareas = obtenerTareas();
-
     const tareasFiltradas = todasLasTareas.filter(function (tarea) {
+        return filtroActual === 'todas' || tarea.status === filtroActual;
+    });
+    tareasFiltradas.sort(compararTareasPorFechaYHora);
+    const mensaje = todasLasTareas.length === 0
+        ? 'Aún no tienes tareas. Agrega la primera con el formulario de arriba.'
+        : MENSAJES_ESTADO_VACIO[filtroActual];
+    mostrarListaTareas(listaTareas, tareasFiltradas, 'tarea', mensaje);
+}
 
-        if (filtroActual === 'pendientes') {
-            return tarea.status === 'PORHACER';
-        }
+// Permitir que una búsqueda coincida aunque se escriba sin tildes o mayúsculas.
+function normalizarBusqueda(texto) {
+    return texto.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
 
-        if (filtroActual === 'completadas') {
-            return tarea.status === 'COMPLETADA';
-        }
+function renderTodasTareas() {
+    const tareas = obtenerTareas();
+    if (buscarTarea.value.length > buscarTarea.maxLength) {
+        buscarTarea.value = buscarTarea.value.slice(0, buscarTarea.maxLength);
+    }
+    const tituloBuscado = normalizarBusqueda(buscarTarea.value);
+    const estado = filtrarEstadoTarea.value;
+    const categoria = filtrarCategoriaTarea.value;
+    const prioridad = filtrarPrioridadTarea.value;
+    const direccion = ordenFechaTareas.value === 'asc' ? 1 : -1;
 
-        return true;
+    const tareasFiltradas = tareas.filter(function (tarea) {
+        return normalizarBusqueda(tarea.titulo).includes(tituloBuscado) &&
+            (estado === 'todas' || tarea.status === estado) &&
+            (categoria === '' || tarea.categoria === categoria) &&
+            (prioridad === '' || tarea.prioridad === prioridad);
     });
 
-    listaTareas.innerHTML = tareasFiltradas.map(crearFilaTarea).join('');
+    tareasFiltradas.sort(function (primera, segunda) {
+        return compararTareasPorFechaYHora(primera, segunda, direccion);
+    });
+    listaTodasTareas.closest('table').querySelector('[data-columna-fecha]')
+        .setAttribute('aria-sort', direccion === 1 ? 'ascending' : 'descending');
+
+    const hayBusquedaOFiltrosAdicionales = tituloBuscado !== '' || categoria !== '' || prioridad !== '';
+    let mensaje = 'Ninguna tarea coincide con la búsqueda o los filtros.';
+    if (tareas.length === 0) {
+        mensaje = 'Aún no tienes tareas. Agrega la primera con el botón Agregar nueva tarea.';
+    } else if (!hayBusquedaOFiltrosAdicionales) {
+        mensaje = MENSAJES_ESTADO_VACIO[estado] ?? mensaje;
+    }
+    mostrarListaTareas(listaTodasTareas, tareasFiltradas, 'todas-tarea', mensaje);
 }
 
 
 // ---------- TO-DO-LIST DEL DÍA ----------
 
-function obtenerFechaHoy() {
+const resumenesDia = document.querySelectorAll('[data-resumen-dia]');
+const plantillaProgresoDia = document.querySelector('#plantillaProgresoDia');
+const tablaCompactaDia = document.querySelector('[data-tabla-dia]');
+const listaCompactaDia = document.querySelector('[data-lista-dia]');
+const mensajeDia = document.querySelector('[data-mensaje-dia]');
 
-    const hoy = new Date();
+resumenesDia.forEach(function (resumen) {
+    resumen.querySelector('[data-contenido-dia]').before(plantillaProgresoDia.content.cloneNode(true));
+});
 
-    const anio = hoy.getFullYear();
-    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-    const dia = String(hoy.getDate()).padStart(2, '0');
+listaCompactaDia.addEventListener('change', gestionarCheckboxTarea);
 
-    return anio + '-' + mes + '-' + dia;
+function crearItemTareaDia(tarea) {
+    const titulo = escapeHTML(tarea.titulo);
+    const hora = escapeHTML(tarea.hora || '');
+    const completada = tarea.status === 'COMPLETADA';
+    const idCheckbox = `dia-planificador-${tarea.id}`;
+
+    return `
+        <tr class="${completada ? 'table-active text-body-secondary opacity-75' : ''}">
+            <td class="text-center ps-3 pe-2">
+                <input
+                    class="form-check-input mt-0"
+                    type="checkbox"
+                    id="${idCheckbox}"
+                    data-id="${tarea.id}"
+                    ${completada ? 'checked' : ''}
+                    aria-label="${completada ? 'Marcar como pendiente' : 'Completar'} ${titulo}"
+                >
+            </td>
+            <td class="small text-nowrap text-body-secondary px-2">
+                ${hora ? `<time datetime="${hora}">${hora}</time>` : '—'}
+            </td>
+            <td>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle p-1 flex-shrink-0 ${COLOR_PUNTO_PRIORIDAD[tarea.prioridad]}">
+                        <span class="visually-hidden">Prioridad ${capitalizar(tarea.prioridad)}</span>
+                    </span>
+                    <label class="text-break mb-0 ${completada ? 'text-decoration-line-through' : ''}" for="${idCheckbox}">
+                        ${titulo}
+                    </label>
+                </div>
+            </td>
+            <td class="text-end pe-3">
+                <span class="badge rounded-pill fw-normal ${COLOR_CATEGORIA[tarea.categoria]}">
+                    ${capitalizar(tarea.categoria)}
+                </span>
+            </td>
+        </tr>
+    `;
 }
 
-
-// Dibujar las tareas que tienen fecha de hoy.
+// Mostrar las tareas de hoy y calcular el mismo progreso para las dos vistas.
 function renderTodoDia() {
-
-    const hoy = obtenerFechaHoy();
-
+    const hoy = obtenerFechaLocal();
     const tareasDelDia = obtenerTareas().filter(function (tarea) {
         return tarea.fecha === hoy;
     });
 
-    mensajeSinTareas.classList.toggle('d-none', tareasDelDia.length > 0);
+    tareasDelDia.sort(compararTareasPorFechaYHora);
 
+    const total = tareasDelDia.length;
     const completadas = tareasDelDia.filter(function (tarea) {
         return tarea.status === 'COMPLETADA';
     }).length;
+    const porcentaje = total === 0 ? 0 : Math.round(completadas / total * 100);
 
-    contadorTareasDia.innerHTML =
-        completadas + '/' + tareasDelDia.length +
-        '<span class="visually-hidden"> tareas completadas</span>';
+    resumenesDia.forEach(function (resumen) {
+        resumen.querySelector('[data-contador-dia]').textContent = `${completadas}/${total}`;
 
-    const colorCirculo = {
-        alta: 'bg-danger',
-        media: 'bg-warning',
-        baja: 'bg-success'
-    };
+        const progreso = resumen.querySelector('[data-progreso-dia]');
+        progreso.classList.toggle('d-none', total === 0);
+        progreso.setAttribute('aria-valuenow', porcentaje);
+        progreso.setAttribute('aria-valuetext', `${completadas} de ${total} tareas completadas`);
+        progreso.querySelector('.progress-bar').style.width = `${porcentaje}%`;
 
-    listaTareasDia.innerHTML = tareasDelDia.map(function (tarea) {
+    });
 
-        const titulo = escapeHTML(tarea.titulo);
-        const hora = tarea.hora === '' ? '—' : tarea.hora;
-        const completada = tarea.status === 'COMPLETADA';
-
-        return `
-            <li class="list-group-item d-flex align-items-center flex-nowrap gap-3
-                ${completada ? 'bg-body-secondary text-secondary opacity-50' : ''}">
-
-                <input
-                    class="form-check-input mt-0"
-                    type="checkbox"
-                    id="dia-${tarea.id}"
-                    data-id="${tarea.id}"
-                    ${completada ? 'checked' : ''}
-                    aria-label="Completar ${titulo}"
-                >
-
-                <span class="small text-secondary flex-shrink-0 text-start"
-                    style="width: 3.5rem;">
-                    ${hora}
-                </span>
-
-                <span class="d-inline-block p-2 rounded-circle ${colorCirculo[tarea.prioridad]}">
-                    <span class="visually-hidden">
-                        Prioridad ${capitalizar(tarea.prioridad)}
-                    </span>
-                </span>
-
-                <label class="flex-grow-1 text-truncate mb-0"
-                    style="min-width: 0;"
-                    for="dia-${tarea.id}">
-                    <span class="${completada ? 'text-decoration-line-through' : ''}">
-                        ${titulo}
-                    </span>
-                </label>
-
-                <span class="badge rounded-pill fw-normal ${COLOR_CATEGORIA[tarea.categoria]}">
-                    ${capitalizar(tarea.categoria)}
-                </span>
-            </li>
-        `;
-
-    }).join('');
+    // Conservar el resumen compacto en el planificador y mostrar la tabla en Mi día.
+    mensajeDia.classList.toggle('d-none', total > 0);
+    tablaCompactaDia.classList.toggle('d-none', total === 0);
+    listaCompactaDia.innerHTML = tareasDelDia.map(crearItemTareaDia).join('');
+    mostrarListaTareas(listaMiDia, tareasDelDia, 'mi-dia-tarea', 'No hay tareas programadas para hoy.');
 }
 
+// ---------- MENÚ LATERAL Y PREFERENCIAS DE VISTA ----------
+
+const CLAVE_PREFERENCIAS_VISTA = 'planificador-preferencias-vista';
+
+// Guardar la pestaña y los dos grupos de filtros en el navegador.
+function guardarPreferenciasVista() {
+    const pestana = navegacionPestanas.querySelector('[role="tab"].active')?.id;
+    const filtros = Object.fromEntries(Object.entries(camposFiltrosTodasTareas).map(function ([nombre, campo]) {
+        return [nombre, campo.value];
+    }));
+
+    try {
+        localStorage.setItem(CLAVE_PREFERENCIAS_VISTA, JSON.stringify({
+            pestana: pestana,
+            filtroPlanificador: filtroActual,
+            filtrosTodasTareas: filtros
+        }));
+    } catch (error) {
+        console.warn('No fue posible guardar las preferencias de vista:', error);
+    }
+}
+
+function restaurarPreferenciasVista() {
+    let preferencias;
+    try {
+        preferencias = JSON.parse(localStorage.getItem(CLAVE_PREFERENCIAS_VISTA));
+    } catch (error) {
+        return;
+    }
+    if (!preferencias) {
+        return;
+    }
+
+    aplicarFiltroPlanificador(preferencias.filtroPlanificador);
+    Object.entries(camposFiltrosTodasTareas).forEach(function ([nombre, campo]) {
+        const valor = preferencias.filtrosTodasTareas?.[nombre];
+        if (typeof valor !== 'string') {
+            return;
+        }
+
+        if (campo === buscarTarea) {
+            campo.value = valor.slice(0, campo.maxLength);
+        } else if (Array.from(campo.options).some(function (opcion) { return opcion.value === valor; })) {
+            campo.value = valor;
+        }
+    });
+
+    const pestana = Array.from(navegacionPestanas.querySelectorAll('[role="tab"]')).find(function (boton) {
+        return boton.id === preferencias.pestana;
+    });
+    if (pestana) {
+        window.bootstrap?.Tab.getOrCreateInstance(pestana).show();
+    }
+}
+
+// Los botones controlan varios elementos, pero reflejan si el menú está abierto.
+function actualizarEstadoMenuLateral() {
+    const abierto = menuLateral.classList.contains('show');
+    document.querySelectorAll('[aria-controls~="menuLateral"]').forEach(function (boton) {
+        boton.setAttribute('aria-expanded', abierto);
+    });
+}
+
+menuLateral.addEventListener('shown.bs.collapse', actualizarEstadoMenuLateral);
+menuLateral.addEventListener('hidden.bs.collapse', actualizarEstadoMenuLateral);
+
+function cerrarMenuAlCambiarVista() {
+    if (!vistaMovil.matches || !menuLateral.classList.contains('show')) {
+        return;
+    }
+
+    menuLateral.addEventListener('hidden.bs.collapse', function () {
+        document.querySelector('#vistas-contenido .tab-pane.active')?.focus({ preventScroll: true });
+    }, { once: true });
+    btnCerrarMenuLateral.click();
+}
+
+// Un toque en la pestaña actual también cierra el menú en pantallas estrechas.
+navegacionPestanas.addEventListener('click', function (event) {
+    if (event.target.closest('[role="tab"]')) {
+        cerrarMenuAlCambiarVista();
+    }
+});
+
+navegacionPestanas.addEventListener('shown.bs.tab', function (event) {
+    guardarPreferenciasVista();
+    cerrarMenuAlCambiarVista();
+    // Actualizar el resumen al volver a una de las vistas, incluso si cambió el día.
+    if (event.target.matches('#tab-planificador, #tab-midia')) {
+        renderTodoDia();
+    }
+});
+
+
+// ---------- CALENDARIO ----------
+
+const plantillaCalendario = document.querySelector('#plantillaCalendario');
+const calendarios = document.querySelectorAll('[data-calendario]');
+const panelTareasCalendario = document.querySelector('#panelTareasCalendario');
+const formatoMesCalendario = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' });
+const formatoDiaCalendario = new Intl.DateTimeFormat('es-CO', { dateStyle: 'full' });
+
+// Ambas vistas comparten el día seleccionado y el mes visible.
+const diaCalendario = new Date();
+const mesCalendario = new Date(diaCalendario);
+mesCalendario.setDate(1);
+
+function seleccionarDiaCalendario(anio, mes, dia) {
+    diaCalendario.setFullYear(anio, mes, dia);
+    mesCalendario.setFullYear(anio, mes, 1);
+}
+
+function sePuedeProgramarDiaCalendario(ahora = new Date()) {
+    const inicioHoy = new Date(ahora);
+    inicioHoy.setHours(0, 0, 0, 0);
+    return diaCalendario >= inicioHoy;
+}
+
+function crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas) {
+    const fechaISO = obtenerFechaLocal(fecha);
+    const esHoy = fechaISO === obtenerFechaLocal(hoy);
+    const pasada = fecha < hoy && !esHoy;
+    const seleccionada = fechaISO === fechaSeleccionada;
+    const fueraDelMes = fecha.getMonth() !== mesCalendario.getMonth();
+    let estilo = fueraDelMes || pasada
+        ? 'btn-outline-secondary bg-body-tertiary text-body-secondary border-0'
+        : 'btn-outline-secondary bg-body-tertiary text-body border-0';
+
+    if (seleccionada) {
+        estilo = 'bg-primary-subtle border-primary text-primary-emphasis fw-semibold';
+    } else if (esHoy) {
+        estilo = 'btn-outline-primary fw-semibold';
+    }
+
+    // Mostrar un punto por cada prioridad distinta y anunciar las prioridades junto con la fecha.
+    const niveles = Object.keys(COLOR_PUNTO_PRIORIDAD).filter(function (prioridad) {
+        return tareas.some(function (tarea) { return tarea.prioridad === prioridad; });
+    });
+    const colores = niveles.length > 0
+        ? niveles.map(function (nivel) { return COLOR_PUNTO_PRIORIDAD[nivel]; })
+        : ['bg-transparent'];
+    const puntos = colores.map(function (color) {
+        return `<span class="d-inline-block rounded-circle p-1 ${color}"></span>`;
+    }).join('');
+
+    let etiqueta = formatoDiaCalendario.format(fecha);
+    if (tareas.length > 0) {
+        etiqueta += `, ${tareas.length} ${tareas.length === 1 ? 'tarea' : 'tareas'}`;
+    }
+    if (niveles.length > 0) {
+        etiqueta += `, ${niveles.length === 1 ? 'prioridad' : 'prioridades'} ${niveles.join(', ')}`;
+    }
+
+    return `
+        <td class="p-0">
+            <button type="button" class="btn btn-sm w-100 px-0 ${estilo}" data-fecha="${fechaISO}"
+                aria-label="${etiqueta}" aria-pressed="${seleccionada}"
+                ${esHoy ? 'aria-current="date"' : ''}>
+                ${fecha.getDate()}
+                <span class="d-flex justify-content-center gap-1 mt-1" aria-hidden="true">${puntos}</span>
+            </button>
+        </td>`;
+}
+
+function renderCalendarios() {
+    const hoy = new Date();
+    const nombreMes = capitalizar(formatoMesCalendario.format(mesCalendario));
+    const fechaSeleccionada = obtenerFechaLocal(diaCalendario);
+    const nombreDia = capitalizar(formatoDiaCalendario.format(diaCalendario));
+    const sePuedeProgramar = sePuedeProgramarDiaCalendario(hoy);
+    const tareasPorFecha = new Map();
+
+    obtenerTareas().forEach(function (tarea) {
+        const tareas = tareasPorFecha.get(tarea.fecha) || [];
+        tareas.push(tarea);
+        tareasPorFecha.set(tarea.fecha, tareas);
+    });
+
+    const tareasDelDia = tareasPorFecha.get(fechaSeleccionada) || [];
+    tareasDelDia.sort(compararTareasPorFechaYHora);
+
+    // Empezar el lunes y dibujar seis semanas para mantener la altura al cambiar de mes.
+    const fecha = new Date(mesCalendario);
+    const desfase = (fecha.getDay() + 6) % 7;
+    fecha.setDate(1 - desfase);
+    let filas = '';
+
+    for (let semana = 0; semana < 6; semana++) {
+        filas += '<tr>';
+        for (let dia = 0; dia < 7; dia++) {
+            const tareas = tareasPorFecha.get(obtenerFechaLocal(fecha)) || [];
+            filas += crearCeldaCalendario(fecha, hoy, fechaSeleccionada, tareas);
+            fecha.setDate(fecha.getDate() + 1);
+        }
+        filas += '</tr>';
+    }
+
+    calendarios.forEach(function (calendario) {
+        const mes = calendario.querySelector('[data-mes-calendario]');
+        if (mes.textContent !== nombreMes) {
+            mes.textContent = nombreMes;
+        }
+        calendario.querySelector('[data-dias-calendario]').innerHTML = filas;
+    });
+
+    // Solo la pestaña Calendario muestra las tareas y permite agregar desde la fecha seleccionada.
+    const fechaPanel = panelTareasCalendario.querySelector('[data-fecha-seleccionada]');
+    if (fechaPanel.dateTime !== fechaSeleccionada) {
+        fechaPanel.dateTime = fechaSeleccionada;
+        fechaPanel.textContent = nombreDia;
+    }
+
+    panelTareasCalendario.querySelector('[data-agregar-calendario]').disabled = !sePuedeProgramar;
+    panelTareasCalendario.querySelector('[data-aviso-fecha-pasada]').classList.toggle('d-none', sePuedeProgramar);
+    mostrarListaTareas(listaTareasCalendario, tareasDelDia, 'calendario-tarea', 'No hay tareas programadas para esta fecha.');
+}
+
+calendarios.forEach(function (calendario) {
+    calendario.append(plantillaCalendario.content.cloneNode(true));
+
+    calendario.addEventListener('click', function (event) {
+        const controlMes = event.target.closest('[data-cambiar-mes]');
+        if (controlMes) {
+            mesCalendario.setMonth(mesCalendario.getMonth() + Number(controlMes.dataset.cambiarMes));
+            renderCalendarios();
+            return;
+        }
+
+        const botonDia = event.target.closest('[data-fecha]');
+        if (!botonDia) {
+            return;
+        }
+
+        const fechaElegida = botonDia.dataset.fecha;
+        const [anio, mes, dia] = fechaElegida.split('-').map(Number);
+        seleccionarDiaCalendario(anio, mes - 1, dia);
+
+        renderCalendarios();
+        calendario.querySelector(`[data-fecha="${fechaElegida}"]`)?.focus();
+    });
+});
 
 // ---------- ACTUALIZAR LAS VISTAS ----------
 
 function renderAplicacion() {
     renderTareas();
+    renderTodasTareas();
     renderTodoDia();
+    renderCalendarios();
 }
 
+function mostrarAvisoTareas(mensaje = '') {
+    avisoTareasGuardadas.textContent = mensaje;
+    avisoTareasGuardadas.classList.toggle('d-none', mensaje === '');
+}
 
-// ---------- ACTUALIZAR EL ESTADO DE UNA TAREA ----------
-
-function cambiarEstadoTarea(taskId) {
-
-    // Recuperar la tarea seleccionada desde TaskManager.
-    const task = taskManager.getTaskById(Number(taskId));
-
-    if (!task) {
-        return;
-    }
-
-    // Alternar entre pendiente y completada.
-    task.status = task.status === 'PORHACER'
-        ? 'COMPLETADA'
-        : 'PORHACER';
-
-    // Guardar los cambios y actualizar ambas vistas.
-    taskManager.save();
+function recargarTareasGuardadas() {
+    const estado = taskManager.load();
+    mostrarAvisoTareas(estado.aviso);
     renderAplicacion();
+    return estado;
 }
 
+function avisarErrorTarea(error) {
+    recargarTareasGuardadas();
+    mostrarAvisoOperacionTarea(error.message, 'error');
+}
 
-// ---------- EVENTOS DE LOS CHECKBOXES ----------
-
-// Detectar cambios en la lista general.
-listaTareas.addEventListener('change', function (event) {
-
-    if (event.target.matches('input[type="checkbox"]')) {
-        cambiarEstadoTarea(event.target.dataset.id);
+// Reflejar las operaciones realizadas desde otras pestañas del navegador.
+window.addEventListener('storage', function (event) {
+    if (event.storageArea === localStorage && [TaskManager.clave, 'tasks', 'planificadorTareas', null].includes(event.key)) {
+        recargarTareasGuardadas();
     }
 });
-
-
-// Detectar cambios en el To-do-list del día.
-listaTareasDia.addEventListener('change', function (event) {
-
-    if (event.target.matches('input[type="checkbox"]')) {
-        cambiarEstadoTarea(event.target.dataset.id);
-    }
-});
-
-
-// ---------- EDITAR UNA TAREA ----------
-
-async function editarTarea(taskId) {
-
-    const task = taskManager.getTaskById(taskId);
-
-    if (!task) {
-        return;
-    }
-
-    const resultado = await Swal.fire({
-        title: 'Editar tarea',
-        confirmButtonText: 'Guardar cambios',
-        cancelButtonText: 'Cancelar',
-        confirmButtonColor: COLOR_PRINCIPAL,
-        cancelButtonColor: '#8a8a8a',
-        color: COLOR_TEXTO,
-        showCancelButton: true,
-        focusConfirm: false,
-        returnFocus: false,
-
-        html: `
-            <div class="text-start">
-
-                <label for="editarTitulo" class="form-label mt-2">
-                    Título <span class="text-danger">*</span>
-                </label>
-                <input
-                    id="editarTitulo"
-                    class="form-control"
-                    maxlength="100"
-                    value="${escapeHTML(task.name)}"
-                >
-
-                <label for="editarNotas" class="form-label mt-3">
-                    Notas
-                </label>
-                <textarea
-                    id="editarNotas"
-                    class="form-control"
-                    maxlength="250"
-                    rows="3"
-                >${escapeHTML(task.description)}</textarea>
-
-                <label for="editarFecha" class="form-label mt-3">
-                    Fecha <span class="text-danger">*</span>
-                </label>
-                <input
-                    id="editarFecha"
-                    type="date"
-                    class="form-control"
-                    value="${escapeHTML(task.dueDate)}"
-                    min="${obtenerFechaLocal()}"
-                >
-
-                <label for="editarHora" class="form-label mt-3">
-                    Hora
-                </label>
-                <input
-                    id="editarHora"
-                    type="time"
-                    class="form-control"
-                    value="${escapeHTML(task.hora)}"
-                >
-
-                <label for="editarCategoria" class="form-label mt-3">
-                    Categoría <span class="text-danger">*</span>
-                </label>
-                <select id="editarCategoria" class="form-select">
-                    <option value="">Selecciona una categoría</option>
-                    <option value="trabajo">Trabajo</option>
-                    <option value="personal">Personal</option>
-                    <option value="estudio">Estudio</option>
-                    <option value="salud">Salud</option>
-                    <option value="ocio">Ocio</option>
-                </select>
-
-                <label for="editarPrioridad" class="form-label mt-3">
-                    Prioridad <span class="text-danger">*</span>
-                </label>
-                <select id="editarPrioridad" class="form-select">
-                    <option value="">Selecciona una prioridad</option>
-                    <option value="alta">Alta</option>
-                    <option value="media">Media</option>
-                    <option value="baja">Baja</option>
-                </select>
-
-            </div>
-        `,
-
-        didOpen: function () {
-            document.querySelector('#editarCategoria').value = task.categoria;
-            document.querySelector('#editarPrioridad').value = task.prioridad;
-
-            const fechaEditar = document.querySelector('#editarFecha');
-            const horaEditar = document.querySelector('#editarHora');
-            configurarRestriccionesFechaHora(fechaEditar);
-        },
-
-        preConfirm: function () {
-
-            const data = {
-                titulo: document.querySelector('#editarTitulo').value.trim(),
-                notas: document.querySelector('#editarNotas').value.trim(),
-                fecha: document.querySelector('#editarFecha').value,
-                hora: document.querySelector('#editarHora').value,
-                categoria: document.querySelector('#editarCategoria').value,
-                prioridad: document.querySelector('#editarPrioridad').value
-            };
-
-            const errores = [];
-
-            if (data.titulo === '') {
-                errores.push('Escribe un título para la tarea.');
-            }
-
-            if (data.fecha === '') {
-                errores.push('Selecciona una fecha.');
-            }
-
-            if (data.categoria === '') {
-                errores.push('Selecciona una categoría.');
-            }
-
-            if (data.prioridad === '') {
-                errores.push('Selecciona una prioridad.');
-            }
-
-            if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
-                errores.push('No puedes seleccionar una hora anterior a la actual.');
-            }
-
-            if (errores.length > 0) {
-                Swal.showValidationMessage(errores.join('<br>'));
-                return false;
-            }
-
-            return data;
-        }
-    });
-
-    if (!resultado.isConfirmed) {
-        return;
-    }
-
-    // Actualizar los datos de la misma tarea.
-    const actualizada = taskManager.updateTask(taskId, {
-        name: resultado.value.titulo,
-        description: resultado.value.notas,
-        dueDate: resultado.value.fecha,
-        hora: resultado.value.hora,
-        categoria: resultado.value.categoria,
-        prioridad: resultado.value.prioridad
-    });
-
-    if (!actualizada) {
-        return;
-    }
-
-    taskManager.save();
-    renderAplicacion();
-
-    alertaTareaActualizada();
-}
-
-
-// Confirmar que la tarea se actualizó correctamente.
-function alertaTareaActualizada() {
-
-    Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: 'Tarea actualizada',
-        showConfirmButton: false,
-        timer: 2500,
-        timerProgressBar: true,
-        iconColor: COLOR_PRINCIPAL,
-        color: COLOR_TEXTO
-    });
-}
 
 
 // ---------- CONFIRMAR ELIMINACIÓN DE UNA TAREA ----------
@@ -844,17 +1037,41 @@ async function confirmarEliminacionTarea(taskId) {
         return;
     }
 
-    taskManager.deleteTask(taskId);
-    taskManager.save();
-    renderAplicacion();
-    alertaTareaEliminada();
+    try {
+        await taskManager.deleteTask(taskId);
+        mostrarAvisoTareas();
+        renderAplicacion();
+        mostrarAvisoOperacionTarea('Tarea eliminada');
+    } catch (error) {
+        avisarErrorTarea(error);
+    }
 }
 
 
 // ---------- EVENTOS DE LA LISTA DE TAREAS ----------
 
-// Un único EventListener gestiona las acciones de edición y eliminación.
-listaTareas.addEventListener('click', function (event) {
+async function gestionarCheckboxTarea(event) {
+    const checkbox = event.target;
+    if (!checkbox.matches('input[type="checkbox"]')) {
+        return;
+    }
+
+    const estado = checkbox.checked ? 'COMPLETADA' : 'PORHACER';
+    try {
+        await taskManager.setTaskStatus(checkbox.dataset.id, estado);
+        const teniaFoco = document.activeElement === checkbox;
+        mostrarAvisoTareas();
+        renderAplicacion();
+        if (teniaFoco) {
+            document.getElementById(checkbox.id)?.focus({ preventScroll: true });
+        }
+    } catch (error) {
+        avisarErrorTarea(error);
+    }
+}
+
+// Las tablas comparten las acciones de editar y eliminar.
+function gestionarAccionesTarea(event) {
 
     const botonEditar = event.target.closest('.edit-button');
     const botonEliminar = event.target.closest('.delete-button');
@@ -887,7 +1104,7 @@ listaTareas.addEventListener('click', function (event) {
 
     // Abrir el formulario de edición.
     if (botonEditar) {
-        editarTarea(taskId);
+        bootstrap.Modal.getOrCreateInstance(modalTarea).show(botonEditar);
         return;
     }
 
@@ -895,51 +1112,171 @@ listaTareas.addEventListener('click', function (event) {
     if (botonEliminar) {
         confirmarEliminacionTarea(taskId);
     }
+}
+
+[listaTareas, listaTodasTareas, listaMiDia, listaTareasCalendario].forEach(function (lista) {
+    lista.addEventListener('click', gestionarAccionesTarea);
+    lista.addEventListener('change', gestionarCheckboxTarea);
 });
 
 
 // ---------- FILTROS DE LA LISTA ----------
 
-function cambiarFiltro(filtro, botonActivo) {
-
-    filtroActual = filtro;
-
-    [btnTodas, btnPendientes, btnCompletadas].forEach(function (boton) {
-        boton.classList.remove('active');
+function aplicarFiltroPlanificador(filtro) {
+    filtroActual = botonesFiltroPlanificador.has(filtro) ? filtro : 'todas';
+    botonesFiltroPlanificador.forEach(function (boton, estado) {
+        const activo = estado === filtroActual;
+        boton.classList.toggle('active', activo);
+        boton.setAttribute('aria-pressed', activo);
     });
-
-    botonActivo.classList.add('active');
-
-    renderTareas();
 }
 
-btnTodas.addEventListener('click', function () {
-    cambiarFiltro('todas', btnTodas);
+botonesFiltroPlanificador.forEach(function (boton, filtro) {
+    boton.addEventListener('click', function () {
+        aplicarFiltroPlanificador(filtro);
+        renderTareas();
+        guardarPreferenciasVista();
+    });
 });
 
-btnPendientes.addEventListener('click', function () {
-    cambiarFiltro('pendientes', btnPendientes);
+function actualizarFiltrosTodasTareas() {
+    renderTodasTareas();
+    guardarPreferenciasVista();
+}
+
+Object.values(camposFiltrosTodasTareas).forEach(function (campo) {
+    campo.addEventListener(campo === buscarTarea ? 'input' : 'change', actualizarFiltrosTodasTareas);
 });
 
-btnCompletadas.addEventListener('click', function () {
-    cambiarFiltro('completadas', btnCompletadas);
+filtrosTodasTareas.addEventListener('submit', function (event) {
+    event.preventDefault();
+    actualizarFiltrosTodasTareas();
+});
+
+document.querySelector('#btnRestablecerFiltros').addEventListener('click', function () {
+    filtrosTodasTareas.reset();
+    actualizarFiltrosTodasTareas();
+});
+
+
+// ---------- MODAL PARA AGREGAR Y EDITAR TAREAS ----------
+
+const modalTarea = document.querySelector('#modalNuevaTarea');
+const cuerpoModalNuevaTarea = document.querySelector('#cuerpoModalNuevaTarea');
+const tituloModalTarea = document.querySelector('#tituloModalNuevaTarea');
+const ubicacionFormularioTarea = document.querySelector('#ubicacionFormularioTarea');
+const btnGuardarTareaEnLinea = document.querySelector('#btnGuardarTareaEnLinea');
+const btnGuardarTareaEnModal = modalTarea.querySelector('[form="formTarea"]');
+const avisoGuardadoTarea = document.querySelector('#avisoGuardadoTarea');
+let edicionTarea = null;
+let fechaAntesDeSugerir = null;
+let guardandoTarea = false;
+
+// Crear y editar comparten el formulario. Al editar, el borrador se recupera al cerrar.
+modalTarea.addEventListener('show.bs.modal', function (event) {
+    if (guardandoTarea) {
+        event.preventDefault();
+        return;
+    }
+    const boton = event.relatedTarget;
+    const fechaInicial = boton?.dataset.fechaInicial;
+    if (fechaInicial === 'calendario' && !sePuedeProgramarDiaCalendario()) {
+        event.preventDefault();
+        renderCalendarios();
+        return;
+    }
+
+    if (boton?.matches('.edit-button')) {
+        const tarea = taskManager.getTaskById(boton.closest('tr').dataset.taskId);
+        if (!tarea) {
+            event.preventDefault();
+            return;
+        }
+        edicionTarea = { tarea, borrador: obtenerDatosFormularioTarea(), lista: boton.closest('tbody') };
+        cargarDatosFormularioTarea(datosDeTarea(tarea));
+    }
+
+    tituloModalTarea.textContent = edicionTarea ? 'Editar tarea' : 'Agregar nueva tarea';
+    btnGuardarTareaEnModal.textContent = edicionTarea ? 'Guardar cambios' : 'Guardar';
+    cuerpoModalNuevaTarea.append(formTarea);
+    btnGuardarTareaEnLinea.classList.add('d-none');
+    limpiarCamposInvalidos();
+    ocultarErroresFormulario();
+    avisoGuardadoTarea.classList.add('d-none');
+    fechaInput.min = obtenerFechaLocal();
+
+    if (fechaInicial === 'calendario') {
+        fechaAntesDeSugerir = fechaInput.value;
+        fechaInput.value = obtenerFechaLocal(diaCalendario);
+    } else if (fechaInicial === 'hoy' && fechaInput.value === '') {
+        fechaAntesDeSugerir = '';
+        fechaInput.value = fechaInput.min;
+    }
+});
+
+// Solo una fecha elegida en el formulario pasa a ser parte del borrador compartido.
+fechaInput.addEventListener('input', function () {
+    fechaAntesDeSugerir = null;
+});
+
+modalTarea.addEventListener('shown.bs.modal', function () {
+    tituloInput.focus();
+});
+
+modalTarea.addEventListener('hide.bs.modal', function (event) {
+    if (guardandoTarea) {
+        event.preventDefault();
+    }
+});
+
+modalTarea.addEventListener('hidden.bs.modal', function () {
+    if (fechaAntesDeSugerir !== null) {
+        fechaInput.value = fechaAntesDeSugerir;
+        fechaAntesDeSugerir = null;
+    }
+    ubicacionFormularioTarea.append(formTarea);
+    btnGuardarTareaEnLinea.classList.remove('d-none');
+    limpiarCamposInvalidos();
+    ocultarErroresFormulario();
+    avisoGuardadoTarea.classList.add('d-none');
+
+    if (edicionTarea) {
+        const { tarea, borrador, lista } = edicionTarea;
+        cargarDatosFormularioTarea(borrador);
+        edicionTarea = null;
+        const accion = lista.querySelector(`[data-task-id="${tarea.id}"] .edit-button`) || lista.closest('.tab-pane');
+        accion?.focus({ preventScroll: true });
+    }
 });
 
 
 // ---------- EVENTO DEL FORMULARIO ----------
 
-formTarea.addEventListener('submit', function (event) {
+formTarea.addEventListener('submit', async function (event) {
 
     event.preventDefault();
+    if (guardandoTarea) {
+        return;
+    }
 
-    const data = getFormData();
-    const errores = validFormFieldInput(data);
+    const data = obtenerDatosFormularioTarea();
+    const tareaOriginal = edicionTarea?.tarea;
+    const errores = validarFormularioTarea(data, tareaOriginal);
+    const enModal = modalTarea.contains(formTarea);
 
     limpiarCamposInvalidos();
+    ocultarErroresFormulario();
+    avisoGuardadoTarea.classList.add('d-none');
 
     if (errores.length > 0) {
 
         marcarCamposInvalidos(errores);
+
+        if (enModal) {
+            mostrarErroresEnModal(errores);
+            document.getElementById(errores[0].idCampo).focus();
+            return;
+        }
 
         const alerta = formularioVacio(data)
             ? alertaFormularioVacio()
@@ -952,52 +1289,77 @@ formTarea.addEventListener('submit', function (event) {
         return;
     }
 
-    // Registrar la nueva tarea.
-    taskManager.addTask(
-        data.titulo.trim(),
-        data.notas.trim(),
-        data.fecha,
-        'PORHACER',
-        {
-            hora: data.hora,
-            categoria: data.categoria,
-            prioridad: data.prioridad
+    guardandoTarea = true;
+    btnGuardarTareaEnLinea.disabled = true;
+    btnGuardarTareaEnModal.disabled = true;
+    const detalles = { hora: data.hora, categoria: data.categoria, prioridad: data.prioridad };
+    try {
+        if (tareaOriginal) {
+            await taskManager.updateTask(tareaOriginal.id, {
+                name: data.titulo.trim(),
+                description: data.notas.trim(),
+                dueDate: data.fecha,
+                ...detalles
+            }, tareaOriginal);
+        } else {
+            await taskManager.addTask(data.titulo.trim(), data.notas.trim(), data.fecha, 'PORHACER', detalles);
         }
-    );
-
-    taskManager.save();
-
-    // Mostrar todas las tareas para visualizar el nuevo registro.
-    if (filtroActual !== 'todas') {
-        cambiarFiltro('todas', btnTodas);
+    } catch (error) {
+        recargarTareasGuardadas();
+        avisoGuardadoTarea.textContent = error.message;
+        avisoGuardadoTarea.classList.remove('d-none');
+        avisoGuardadoTarea.focus();
+        return;
+    } finally {
+        guardandoTarea = false;
+        btnGuardarTareaEnLinea.disabled = false;
+        btnGuardarTareaEnModal.disabled = false;
     }
 
+    if (!tareaOriginal) {
+        fechaAntesDeSugerir = null;
+        formTarea.reset();
+        actualizarContadoresTarea();
+    }
+    mostrarAvisoTareas();
     renderAplicacion();
 
-    // Limpiar el formulario.
-    formTarea.reset();
-
-    actualizarContador(tituloInput, contadorTitulo, 100);
-    actualizarContador(notasInput, contadorNotas, 250);
-
-    alertaTareaGuardada();
+    const mensaje = tareaOriginal ? 'Tarea actualizada' : 'Tarea agregada';
+    if (enModal) {
+        modalTarea.addEventListener('hidden.bs.modal', function () {
+            mostrarAvisoOperacionTarea(mensaje);
+        }, { once: true });
+        bootstrap.Modal.getInstance(modalTarea).hide();
+    } else {
+        mostrarAvisoOperacionTarea(mensaje);
+    }
 });
 
 
 // ---------- LIMPIAR ERRORES DEL FORMULARIO ----------
 
-formTarea.addEventListener('input', function (event) {
-    event.target.classList.remove('is-invalid');
-});
+function quitarErrorDelCampo(event) {
+    const campo = event.target;
+    limpiarMarcaCampo(campo);
+    listaErrores.querySelector(`[data-campo="${campo.id}"]`)?.remove();
+    if (listaErrores.childElementCount === 0) {
+        alertaFormulario.classList.add('d-none');
+    }
+}
 
-formTarea.addEventListener('change', function (event) {
-    event.target.classList.remove('is-invalid');
-});
+formTarea.addEventListener('input', quitarErrorDelCampo);
+formTarea.addEventListener('change', quitarErrorDelCampo);
 
 
 // ---------- AL CARGAR LA PÁGINA ----------
 
-renderAplicacion();
+actualizarEstadoMenuLateral();
+restaurarPreferenciasVista();
+const estadoTareas = recargarTareasGuardadas();
+if (estadoTareas.primerUso) {
+    taskManager.inicializarEjemplos().then(renderAplicacion).catch(function (error) {
+        mostrarAvisoTareas(error.message);
+    });
+}
 
-actualizarContador(tituloInput, contadorTitulo, 100);
-actualizarContador(notasInput, contadorNotas, 250);
+actualizarContadoresTarea();
