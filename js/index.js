@@ -142,34 +142,56 @@ notasInput.addEventListener('input', function () {
 
 // ---------- RESTRICCIONES DE FECHA Y HORA ----------
 
-function obtenerFechaLocal() {
-    const ahora = new Date();
+function obtenerFechaLocal(ahora = new Date()) {
     const anio = ahora.getFullYear();
     const mes = String(ahora.getMonth() + 1).padStart(2, '0');
     const dia = String(ahora.getDate()).padStart(2, '0');
     return `${anio}-${mes}-${dia}`;
 }
 
-function obtenerHoraLocal() {
-    const ahora = new Date();
+function obtenerHoraLocal(ahora) {
     const horas = String(ahora.getHours()).padStart(2, '0');
     const minutos = String(ahora.getMinutes()).padStart(2, '0');
     return `${horas}:${minutos}`;
 }
 
-function configurarRestriccionesFechaHora(fechaCampo) {
-    // Impedir seleccionar fechas anteriores al día actual.
-    fechaCampo.min = obtenerFechaLocal();
-}
+// Aplicar las mismas restricciones al crear y editar una tarea.
+function validarFechaHora(fechaCampo, horaCampo) {
+    const ahora = new Date();
+    const hoy = obtenerFechaLocal(ahora);
 
-function horaEsAnterior(fecha, hora) {
+    // Actualizar la fecha mínima al guardar por si la página quedó abierta después de medianoche.
+    fechaCampo.min = hoy;
+
+    if (fechaCampo.value === '') {
+        return { idCampo: fechaCampo.id, mensaje: 'Selecciona una fecha' };
+    }
+
+    // Comprobar el mínimo del campo de fecha antes de guardar.
+    if (fechaCampo.validity.rangeUnderflow) {
+        return {
+            idCampo: fechaCampo.id,
+            mensaje: 'Selecciona una fecha de hoy o posterior'
+        };
+    }
+
     // Solo validar la hora cuando la tarea está programada para hoy.
-    return fecha === obtenerFechaLocal() &&
-        hora !== '' &&
-        hora < obtenerHoraLocal();
+    if (fechaCampo.value === hoy && horaCampo.value !== '' &&
+        horaCampo.value < obtenerHoraLocal(ahora)) {
+        return {
+            idCampo: horaCampo.id,
+            mensaje: 'No puedes seleccionar una hora anterior a la actual'
+        };
+    }
+
+    return null;
 }
 
-configurarRestriccionesFechaHora(fechaInput);
+// Actualizar el mínimo del calendario al cargar el formulario y al enfocar la fecha.
+fechaInput.min = obtenerFechaLocal();
+fechaInput.addEventListener('focus', function () {
+    fechaInput.min = obtenerFechaLocal();
+});
 
 
 // ---------- VALIDAR DATOS DEL FORMULARIO ----------
@@ -185,18 +207,9 @@ function validFormFieldInput(data) {
         });
     }
 
-    if (data.fecha === '') {
-        errores.push({
-            idCampo: 'fechaTarea',
-            mensaje: 'Selecciona una fecha'
-        });
-    }
-
-    if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
-        errores.push({
-            idCampo: 'horaTarea',
-            mensaje: 'No puedes seleccionar una hora anterior a la actual'
-        });
+    const errorFechaHora = validarFechaHora(fechaInput, horaInput);
+    if (errorFechaHora) {
+        errores.push(errorFechaHora);
     }
 
     if (data.categoria === '') {
@@ -245,14 +258,17 @@ function alertaFormularioVacio() {
 
 function alertaCamposIncompletos(errores) {
 
-    // Si el único error es una hora anterior, mostrar un mensaje específico.
-    const soloErrorDeHora = errores.length === 1 &&
-        errores[0].idCampo === 'horaTarea';
+    // Mostrar un aviso específico cuando el único error es de fecha u hora.
+    const titulosFechaHora = {
+        fechaTarea: 'Revisa la fecha',
+        horaTarea: 'Hora no válida'
+    };
+    const tituloFechaHora = titulosFechaHora[errores[0].idCampo];
 
-    if (soloErrorDeHora) {
+    if (errores.length === 1 && tituloFechaHora) {
         return Swal.fire({
             icon: 'warning',
-            title: 'Hora no válida',
+            title: tituloFechaHora,
             text: errores[0].mensaje,
             confirmButtonText: 'Entendido',
             confirmButtonColor: COLOR_PRINCIPAL,
@@ -268,8 +284,8 @@ function alertaCamposIncompletos(errores) {
 
     return Swal.fire({
         icon: 'warning',
-        title: 'Faltan algunos datos',
-        html: '<p class="mb-2">Para guardar la tarea, completa:</p>' +
+        title: 'Revisa los datos de la tarea',
+        html: '<p class="mb-2">Corrige estos campos para guardar la tarea.</p>' +
             '<ul style="text-align:left; display:inline-block; margin:0;">' +
             items +
             '</ul>',
@@ -733,19 +749,17 @@ async function editarTarea(taskId) {
         didOpen: function () {
             document.querySelector('#editarCategoria').value = task.categoria;
             document.querySelector('#editarPrioridad').value = task.prioridad;
-
-            const fechaEditar = document.querySelector('#editarFecha');
-            const horaEditar = document.querySelector('#editarHora');
-            configurarRestriccionesFechaHora(fechaEditar);
         },
 
         preConfirm: function () {
+            const fechaEditar = document.querySelector('#editarFecha');
+            const horaEditar = document.querySelector('#editarHora');
 
             const data = {
                 titulo: document.querySelector('#editarTitulo').value.trim(),
                 notas: document.querySelector('#editarNotas').value.trim(),
-                fecha: document.querySelector('#editarFecha').value,
-                hora: document.querySelector('#editarHora').value,
+                fecha: fechaEditar.value,
+                hora: horaEditar.value,
                 categoria: document.querySelector('#editarCategoria').value,
                 prioridad: document.querySelector('#editarPrioridad').value
             };
@@ -756,8 +770,9 @@ async function editarTarea(taskId) {
                 errores.push('Escribe un título para la tarea.');
             }
 
-            if (data.fecha === '') {
-                errores.push('Selecciona una fecha.');
+            const errorFechaHora = validarFechaHora(fechaEditar, horaEditar);
+            if (errorFechaHora) {
+                errores.push(errorFechaHora.mensaje);
             }
 
             if (data.categoria === '') {
@@ -766,10 +781,6 @@ async function editarTarea(taskId) {
 
             if (data.prioridad === '') {
                 errores.push('Selecciona una prioridad.');
-            }
-
-            if (data.fecha !== '' && horaEsAnterior(data.fecha, data.hora)) {
-                errores.push('No puedes seleccionar una hora anterior a la actual.');
             }
 
             if (errores.length > 0) {
